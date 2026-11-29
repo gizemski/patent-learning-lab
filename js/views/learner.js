@@ -90,7 +90,7 @@ function course(){
   else{
     const i=view.lesson,l=LESSONS[i],last=i===LESSONS.length-1;
     body=`<div class="lesson"><div class="eyebrow">${t.lessonOf(i+1,LESSONS.length)} · ${L(l.when)}</div>
-      <h2>${L(l.t)}</h2><p>${L(l.b)}</p><div class="callout">${L(l.k)}</div>
+      <h2>${L(l.t)}</h2>${renderBlocks(l.blocks,S.lang,"l"+i)}
       <div class="nav-row"><button class="btn quiet" data-open="${i-1}" ${i===0?'disabled':''}>${t.prev}</button>
       <button class="btn" data-complete="${i}">${last?t.toQuiz:(S.done[i]?t.next:t.markNext)}</button></div></div>`;
   }
@@ -102,7 +102,7 @@ function course(){
         ${certOk()?`<button class="btn ${view.lesson==='cert'?'':'ghost'}" data-open="cert">${ic("award")}${t.certTab}</button>`:""}
       </div></div>
     <div style="margin-top:16px">${timeline()}</div>${body}</section>`;
-  if(view.lesson==="quiz") bindQuiz();
+  if(view.lesson==="quiz") bindQuiz(); else bindBlocks(app);
 }
 
 let picks={};

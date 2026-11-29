@@ -16,15 +16,16 @@ Learners choose a patent system and work through a short micro-course, practise 
 | | |
 |---|---|
 | **Patent system pathways** | Learners first choose a patent system. The **European patent** pathway is available; further pathways (PCT, USPTO, JPO, CNIPA, MOIP, DPMA, UKIPO) are shown as *coming soon*, and learners can register their interest. |
-| **Micro-course** | Six short lessons on one visual timeline, from filing to opposition. Each lesson ends with one key takeaway. |
+| **Micro-course** | Six short lessons on one visual timeline, from filing to opposition. Each lesson is built from reusable blocks and ends with one key takeaway; the last lesson adds a flashcard review of key terms and a *before grant / after grant* sorting activity. |
 | **Scenario quiz** | Six questions based on a fictional start-up and its real deadlines, with instant feedback, explanations and a 70% pass mark. |
 | **Certificate** | Unlocked after completing all lessons and passing the quiz. |
 | **AI tutor (mock-up)** | Answers only from a curated set of approved sources and always shows the source. If it can't answer reliably, it says so and hands the question over to a human expert. |
 | **My courses** | The selected course with its completion (percentage, status: not started, in progress or completed, and the next step), plus the learner's own progress: lesson timeline, lessons completed, best quiz score and certificate status. Learners see only their own data. |
 | **Roles (demo mode)** | A *View as: Learner / Instructor / Admin* switcher in the header, labelled *Demo mode – no real login*. See [Roles](#roles-demo-mode) below. |
-| **Instructor dashboard** | Course insights (completion, drop-off per lesson, difficulty per quiz question, learner regions) with each finding linked to a content change, a list of fictional demo learners and their progress, and a read-only content preview per lesson, optionally in all three languages side by side. Uses clearly labelled sample data. |
+| **Instructor dashboard** | Course insights (completion, drop-off per lesson, difficulty per quiz question, learner regions) with each finding linked to a content change, a list of fictional demo learners and their progress, a read-only content preview per lesson, optionally in all three languages side by side, and a block gallery with a working example of every lesson block type. Uses clearly labelled sample data. |
 | **Admin area** | Switch each pathway between *available* and *coming soon*, change the roles of fictional users, and review an activity log. Pathways switched on without content show learners an *in preparation* page. |
 | **Three languages** | English, German and French. |
+| **Lesson blocks** | Lessons are lists of blocks, like in modern authoring tools: text, callout, timeline, process (step by step), accordion, tabs, flashcards, sorting activity (drag and drop or buttons), labelled graphic, knowledge check and branching scenario. Each block type is built once, works with keyboard and screen reader, and has all its texts in EN/DE/FR. |
 | **Accessibility** | Keyboard navigation, skip link, visible focus, readable contrast and a table view for every chart. Works on mobile. |
 
 ## Roles (demo mode)
@@ -32,7 +33,7 @@ Learners choose a patent system and work through a short micro-course, practise 
 | Role | Sees |
 |---|---|
 | **Learner** | Home and pathway choice, *My courses* with the course (lessons, quiz, certificate), the AI tutor, *About*, and their own progress only. Never the instructor or admin views or other learners' data. |
-| **Instructor** | The instructor dashboard (course insights, demo learners, content preview) and *About*. |
+| **Instructor** | The instructor dashboard (course insights, demo learners, content preview, block gallery) and *About*. |
 | **Admin** | Everything instructors see, plus pathway management, users and roles, and the activity log. |
 
 **This is a demo without real authentication.** The role switcher stands in for a login. It only controls what the interface shows: on a static site anyone can choose any role, and all code and demo data can be downloaded. Pages a role may not open redirect to that role's start page. Real access control would need a server with authentication.
@@ -49,11 +50,13 @@ css/styles.css         all styles; colours, font, radii and spacing are CSS vari
 js/icons.js            simple line icons (ic())
 js/i18n.js             interface strings in EN/DE/FR
 js/pathways.js         list of patent-system pathways
-js/content/epo.js      European pathway: lessons, quiz, sources, tutor knowledge base
+js/content/epo.js      European pathway: lessons (as blocks), quiz, sources, tutor knowledge base, block gallery
 js/demo-data.js        fictional sample data (insights, demo learners, users, log)
 js/state.js            browser storage, roles and access check, activity log
+js/blocks.js           lesson block components (text, callout, timeline, process, accordion,
+                       tabs, flashcards, sorting, graphic, check, branch)
 js/views/learner.js    home, course, quiz, certificate, tutor, about
-js/views/instructor.js instructor dashboard and shared chart/table helpers
+js/views/instructor.js instructor dashboard, block gallery and shared chart/table helpers
 js/views/admin.js      admin area
 js/app.js              header, routing, events
 ```

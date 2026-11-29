@@ -32,13 +32,14 @@ function rtable(cap,heads,rows){
 }
 
 /* ---------- instructor dashboard ---------- */
-const INSTR_SUBS=["insights","learners","preview"];
+const INSTR_SUBS=["insights","learners","preview","blocks"];
 function instructor(){
   const x=R(), sub=INSTR_SUBS.includes(view.sub)?view.sub:"insights";
-  const nav=subnav(x.sections,"instructor",[["insights",x.subIns],["learners",x.subLrn],["preview",x.subPrev]],sub);
+  const nav=subnav(x.sections,"instructor",[["insights",x.subIns],["learners",x.subLrn],["preview",x.subPrev],["blocks",x.subBlk]],sub);
   const course=PATHWAYS.find(p=>p.content);
   app.innerHTML=dashHead(x.dashEy,L(course.name),x.dashP,nav)+
-    `<div class="dash-body">${({insights:insightsSection,learners:learnersSection,preview:previewSection})[sub]()}</div>`;
+    `<div class="dash-body">${({insights:insightsSection,learners:learnersSection,preview:previewSection,blocks:gallerySection})[sub]()}</div>`;
+  bindBlocks(app);
 }
 
 function insightsSection(){
@@ -83,11 +84,21 @@ function previewSection(){
         <p class="small muted">${q.w[lg]}</p></li>`).join("")}</ol></div>`;
     const l=LESSONS[sel];
     return `<div class="pv-col" lang="${lg}">${view.allLangs?`<div class="eyebrow">${lg.toUpperCase()}</div>`:""}
-      <div class="eyebrow">${u.lessonOf(sel+1,LESSONS.length)} · ${l.when[lg]}</div><h3>${l.t[lg]}</h3><p>${l.b[lg]}</p>
-      <div class="callout"><span class="sr-only">${rx.keyT}: </span>${l.k[lg]}</div></div>`;
+      <div class="eyebrow">${u.lessonOf(sel+1,LESSONS.length)} · ${l.when[lg]}</div><h3>${l.t[lg]}</h3>${renderBlocks(l.blocks,lg,"pv"+sel+"-"+lg,4)}</div>`;
   };
   return `<h2 style="font-size:1.25rem">${x.subPrev} <span class="badge in">${x.readOnly}</span></h2><p class="muted small" style="max-width:76ch">${x.prevP}</p>
     ${pick}
     <label class="check"><input type="checkbox" id="allLangs" ${view.allLangs?"checked":""}> ${x.allLangs}</label>
     <div class="card pad pv ${view.allLangs?'pv-3':''}">${langs.map(col).join("")}</div>`;
+}
+
+/* ---------- block gallery: one working example of every lesson block type ---------- */
+function gallerySection(){
+  const x=R();
+  const used=b=>{const i=LESSONS.findIndex(l=>l.blocks.includes(b)); return i<0?"":`<span class="badge">${x.galUsed} ${i+1}</span>`;};
+  return `<h2 style="font-size:1.25rem">${x.subBlk}</h2><p class="muted small" style="max-width:76ch">${x.galP}</p>
+    <div class="gal">${GALLERY.map((b,i)=>`<section class="card pad gal-item" aria-labelledby="gal-h${i}">
+      <div class="gal-head"><h2 id="gal-h${i}">${x.galNames[b.type]}</h2><code>type: "${b.type}"</code>${used(b)}</div>
+      <p class="small muted">${x.galDesc[b.type]}</p>
+      <div class="gal-demo">${renderBlocks([b],S.lang,"g"+i)}</div></section>`).join("")}</div>`;
 }

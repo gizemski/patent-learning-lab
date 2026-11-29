@@ -20,17 +20,18 @@ Guidance for working on **Patent Learning Lab**, a multilingual (English, German
 | `js/icons.js` | `ic(name)`: one set of simple line icons (decorative, `aria-hidden`). Use these instead of emojis |
 | `js/i18n.js` | `UI` (interface strings), `PX` (pathway picker), `RX` (roles, dashboards, demo mode, activity-log texts), each `{en,de,fr}` |
 | `js/pathways.js` | `PATHWAYS` list (`avail`, `content`, office and name per language) |
-| `js/content/epo.js` | European pathway: `LESSONS`, `SCENARIO`, `QUIZ`, `SRC`, `KB`. One file per pathway with content (`js/content/<id>.js`) |
+| `js/content/epo.js` | European pathway: `COURSE_TITLE`, `LESSONS` (each a list of blocks), `SCENARIO`, `QUIZ`, `SRC`, `KB`, and `GALLERY` (one example per block type). One file per pathway with content (`js/content/<id>.js`) |
 | `js/demo-data.js` | Fictional sample data: `DATA` (insights), `PERSONAS`, `DEMO_LEARNERS`, `DEMO_USERS`, `DEMO_LOG_SEED` |
 | `js/state.js` | Learner state `S`, roles (`ROLES`, `PAGES`, `ROLE_HOME`, `canView()`), demo state `D`, `logEv()`, `pathAvail()`, `pathReady()` |
+| `js/blocks.js` | Lesson block components: `BLOCKS` (one entry per block type), `renderBlocks()`, `bindBlocks()`. See *Lesson blocks* below |
 | `js/views/learner.js` | `home`, `myCourses` (with `completion()` and `myProgress`), `prepView`, `course`, quiz, certificate, `tutor`, `about` |
-| `js/views/instructor.js` | Chart and table helpers (`chartCard`, `rtable`, `subnav`, `dashHead`) and the `instructor` dashboard |
+| `js/views/instructor.js` | Chart and table helpers (`chartCard`, `rtable`, `subnav`, `dashHead`), the `instructor` dashboard and the block gallery (`gallerySection`) |
 | `js/views/admin.js` | `admin` area: pathways, users and roles, activity log |
 | `js/app.js` | `shell()`, `render()`, `route()` with the access check, event handling |
 
 Helpers: `T()`, `P()` and `R()` return the current language object of `UI`, `PX` and `RX`; `L(obj)` picks the current language from an `{en,de,fr}` object; `esc()` escapes HTML.
 
-Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]]`, `#admin[/pathways|users|log]`.
+Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]|blocks]`, `#admin[/pathways|users|log]`.
 
 ## Rules
 
@@ -92,16 +93,99 @@ Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its co
 - Learner views show only the learner's own progress. Never render demo learners, users, the activity log or course-wide insights in a learner view.
 - Be honest about limits: on a static site anyone can pick any role and read all code and data. Do not describe the demo as secure or as real access control.
 
+## Lesson blocks
+
+Each lesson in `LESSONS` is `{when, t, blocks:[…]}`. A block is a plain object with a `type` and its texts as `{en,de,fr}` objects. `js/blocks.js` builds every type once; lessons, the instructor preview and the block gallery (`#instructor/blocks`) all render through `renderBlocks(list, lang, idPrefix, headingLevel)` followed by `bindBlocks(container)`.
+
+What every block type does, and must keep doing:
+
+- **Texts in three languages.** Content texts come from the block (`{en,de,fr}`); button labels and feedback come from `UI[lang].blk`. A missing language is logged as a console error, never replaced with English.
+- **Keyboard and screen reader.** Real buttons only. Interactive blocks have their own `aria-live` region and announce every change (step, card side, placement, feedback, scene). Focus stays on, or moves to, the control the learner used.
+- **Facts.** Any patent-law fact in a block follows rule 1, like the rest of the content. Flashcards can name the `SRC` entry that supports each card (`src`).
+- **State.** What a learner does inside a block is kept in memory for the visit (`BLK_STATE`, so switching language keeps it) and is never saved. Lesson completion and the quiz work as before.
+- `title` is optional on every block and renders as a heading one level below the lesson title. Separate paragraphs in a text with a blank line (`\n\n`).
+
+### Block types with examples
+
+**text**: paragraphs of running text.
+```js
+{type:"text", body:{en:"First paragraph.\n\nSecond paragraph.", de:"…", fr:"…"}}
+```
+
+**callout**: a highlighted note, e.g. the key takeaway at the end of each lesson.
+```js
+{type:"callout", body:{en:"Key takeaway: …", de:"Kernaussage: …", fr:"À retenir : …"}}
+```
+
+**timeline**: dated stages in order (an `<ol>`); `d` is optional.
+```js
+{type:"timeline", title:{…}, items:[{when:{en:"18 months",…}, t:{en:"Publication",…}, d:{…}}]}
+```
+
+**process**: steps shown one at a time (numbered step buttons, Previous/Next, "Step 2 of 6"), with a switch to show all steps.
+```js
+{type:"process", title:{…}, steps:[{t:{en:"File the application",…}, d:{en:"…",…}}]}
+```
+
+**accordion**: headings with buttons (`aria-expanded`) that open and close their panels.
+```js
+{type:"accordion", title:{…}, items:[{t:{en:"Receiving Section",…}, d:{en:"…",…}}]}
+```
+
+**tabs**: WAI-ARIA tabs; arrow keys, Home and End move between tabs. Without a `title`, the tab list is labelled "Topics".
+```js
+{type:"tabs", title:{…}, items:[{t:{en:"Not patentable",…}, d:{en:"…",…}}]}
+```
+
+**flashcards**: one card at a time; the card is a button that turns between term and definition. `src` (optional) is a key of `SRC`, shown on the back.
+```js
+{type:"flashcards", title:{…}, cards:[{front:{en:"Priority date",…}, back:{en:"…",…}, src:"basics"}]}
+```
+
+**sorting**: cards are dragged into groups (mouse anywhere on a card; touch and pen on the grip) or moved with the group buttons on each card. Every placement gets feedback at once: right placements lock, wrong ones can be moved again. A summary says how many were right on the first try.
+```js
+{type:"sorting", title:{…}, prompt:{…},
+ groups:[{id:"before", t:{en:"Before grant",…}}, {id:"after", t:{en:"After grant",…}}],
+ items:[{t:{en:"Request for examination",…}, g:"before"}]}
+```
+
+**graphic**: a drawing (`svg`, an inline SVG string with no text in it) or an image (`src`, a relative path), with numbered marker buttons placed in percent (`x`, `y`). Each marker opens its explanation below the graphic; all labels are also available as a list. `alt` is required.
+```js
+{type:"graphic", title:{…}, alt:{en:"Diagram: …",…}, svg:PROC_SVG,
+ markers:[{x:7.5, y:50, t:{en:"Filing",…}, d:{en:"…",…}}]}
+```
+
+**check**: a single question (like the quiz): pick an option, *Check answer*, then feedback with an icon, text and the explanation `w`; *Try again* resets it. `a` is the index of the correct option.
+```js
+{type:"check", q:{en:"…?",…}, o:{en:["…","…","…"],de:[…],fr:[…]}, a:0, w:{en:"…",…}}
+```
+
+**branch**: scenes with choices. Each choice gives feedback (`fb`, shown as right or not quite with `ok`) and leads to a scene (`to`, which may be the same scene to let the learner try again). A scene without `choices` ends the scenario. People in scenarios are fictional and labelled as such (rule 5).
+```js
+{type:"branch", title:{en:"Lena's next steps (fictional)",…}, start:"search",
+ scenes:{
+  search:{t:{…}, text:{…}, choices:[{t:{…}, to:"grant", ok:true, fb:{…}}, {t:{…}, to:"search", ok:false, fb:{…}}]},
+  grant:{t:{…}, text:{…}}
+ }}
+```
+
+### Adding a block type
+
+1. Add an entry to `BLOCKS` in `js/blocks.js` with `render(b, lg, id, h)` (returns HTML, reads its state with `bstate(id, init)`) and, if it is interactive, `bind(c)`; use `c.redraw(focusSelector)` and `c.say(message)` as the existing types do.
+2. Add its labels to `UI[lang].blk`, its name and description to `RX[lang].galNames` / `galDesc`, and an example to `GALLERY`, all in EN, DE and FR.
+3. Add its styles to the *lesson blocks* part of `css/styles.css`, using the tokens.
+4. Document it here with an example, and check it with keyboard only, in all three languages and at 320 px.
+
 ## Adding a new patent-system pathway
 
-Pathways share one structure: lessons, quiz, tutor knowledge base, sources and analytics. To make a *coming soon* pathway available, add its content in the same shape as the European pathway in `js/content/<id>.js`, add the script to `index.html`, set `avail: true`, `content: true` and a `desc`, and apply every rule above: verified official sources, all three languages, accessible, sample data labelled. (The views currently read the European content globals directly; a second content pathway needs them to look up content by pathway id.)
+Pathways share one structure: lessons, quiz, tutor knowledge base, sources and analytics. To make a *coming soon* pathway available, add its content in the same shape as the European pathway in `js/content/<id>.js` (lessons as lists of blocks), add the script to `index.html`, set `avail: true`, `content: true` and a `desc`, and apply every rule above: verified official sources, all three languages, accessible, sample data labelled. (The views currently read the European content globals directly; a second content pathway needs them to look up content by pathway id.)
 
 ## Before finishing a change
 
 - [ ] Patent-law facts checked against official sources, and listed in `SRC`, the About page and `README.md`
 - [ ] No references to employers, organisations (other than the patent offices as subject matter), job roles, applications or internal systems
 - [ ] All new or changed text present in EN, DE and FR
-- [ ] Keyboard, focus, contrast, chart table views and mobile layout still work
+- [ ] Keyboard, focus, contrast, chart table views and mobile layout still work (including the lesson blocks in the block gallery)
 - [ ] Sample data and demo people labelled as such
 - [ ] Role access still correct: learners cannot open instructor or admin pages, and the demo-mode label is visible
 - [ ] Opens directly in a browser with no build step; no console errors
