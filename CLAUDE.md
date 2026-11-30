@@ -8,7 +8,7 @@ Guidance for working on **Patent Learning Lab**, a multilingual (English, German
 - Hosted on **GitHub Pages from the `main` branch**. Whatever is on `main` is the live site.
 - Three roles, **Learner**, **Instructor** and **Admin**, switched in the header. This is a **demo mode with no real login or authentication** (see rule 7).
 - Learners first choose a patent system (`PATHWAYS`). Only the **European patent** pathway (`id: "epo"`, `avail: true`) has content. All other pathways are shown as *coming soon* and only let learners register interest.
-- Learner progress and the chosen role are stored only in the visitor's browser (`localStorage`, key `patent-learning-lab-v1`). Demo admin changes and the activity log use a separate key, `patent-learning-lab-demo-v1`. Nothing is sent to any server.
+- Learner progress and the chosen role are stored only in the visitor's browser (`localStorage`, key `patent-learning-lab-v1`). Demo admin changes and the activity log use a separate key, `patent-learning-lab-demo-v1`. Practice results (completed walkthroughs, mistake counts) use `patent-learning-lab-practice-v1`. Nothing is sent to any server.
 - A pathway is *available* when `avail: true` (or when an admin switched it on in the demo) and has content when `content: true`. An available pathway without content shows learners an "in preparation" page (`prepView()`), never an empty course.
 
 ## Where things live
@@ -17,21 +17,24 @@ Guidance for working on **Patent Learning Lab**, a multilingual (English, German
 |---|---|
 | `index.html` | Page shell (header with language and role switchers, `<main>`, footer) and the `<script>` tags. **Load order matters.** |
 | `css/styles.css` | All styles. Design tokens (colours, font, type sizes, radii, spacing) are CSS variables in `:root` at the top: use them, do not hard-code new values |
-| `js/icons.js` | `ic(name)`: one set of simple line icons (decorative, `aria-hidden`). Use these instead of emojis |
+| `js/icons.js` | `ic(name)`: simple line icons drawn for this project (decorative, `aria-hidden`). Use these instead of emojis. Do not copy icons from third-party sets: draw new ones, or add the set's licence notice |
 | `js/i18n.js` | `UI` (interface strings), `PX` (pathway picker), `RX` (roles, dashboards, demo mode, activity-log texts), each `{en,de,fr}` |
 | `js/pathways.js` | `PATHWAYS` list (`avail`, `content`, office and name per language) |
 | `js/content/epo.js` | European pathway: `COURSE_TITLE`, `LESSONS` (each a list of blocks), `SCENARIO`, `QUIZ`, `SRC`, `KB`, and `GALLERY` (one example per block type). One file per pathway with content (`js/content/<id>.js`) |
+| `js/content/practice-epo.js` | `PRACTICE`: the fictional Practice Filing Portal and the practice tasks of the European pathway (steps, checks, hints). Data only. See *Practice tasks* below |
 | `js/demo-data.js` | Fictional sample data: `DATA` (insights), `PERSONAS`, `DEMO_LEARNERS`, `DEMO_USERS`, `DEMO_LOG_SEED` |
-| `js/state.js` | Learner state `S`, roles (`ROLES`, `PAGES`, `ROLE_HOME`, `canView()`), demo state `D`, `logEv()`, `pathAvail()`, `pathReady()` |
+| `js/state.js` | Learner state `S`, roles (`ROLES`, `PAGES`, `ROLE_HOME`, `canView()`), demo state `D`, `logEv()`, `pathAvail()`, `pathReady()`, practice results `PS` (`noteMistake()`, `markWalkDone()`, `resetPS()`) |
 | `js/blocks.js` | Lesson block components: `BLOCKS` (one entry per block type), `renderBlocks()`, `bindBlocks()`. See *Lesson blocks* below |
+| `js/coach.js` | Coach adapter: `ScriptedCoach` (rule-based, reads checks and hints from the data), `LlmCoachStub` (not connected), and `COACH`, the one the views use |
 | `js/views/learner.js` | `home`, `myCourses` (with `completion()` and `myProgress`), `prepView`, `course`, quiz, certificate, `tutor`, `about` |
 | `js/views/instructor.js` | Chart and table helpers (`chartCard`, `rtable`, `subnav`, `dashHead`), the `instructor` dashboard and the block gallery (`gallerySection`) |
 | `js/views/admin.js` | `admin` area: pathways, users and roles, activity log |
+| `js/views/practice.js` | `practice`: practice hub and guided walkthrough in the Practice Filing Portal |
 | `js/app.js` | `shell()`, `render()`, `route()` with the access check, event handling |
 
 Helpers: `T()`, `P()` and `R()` return the current language object of `UI`, `PX` and `RX`; `L(obj)` picks the current language from an `{en,de,fr}` object; `esc()` escapes HTML.
 
-Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]|blocks]`, `#admin[/pathways|users|log]`.
+Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#practice` (practice hub), `#practice/walk/<taskId>` (guided walkthrough), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]|blocks]`, `#admin[/pathways|users|log]`.
 
 ## Rules
 
@@ -42,6 +45,8 @@ Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its co
 - Each tutor answer in `KB` must point to the `SRC` entry that supports it.
 - Link to the specific page or article, not just a home page. Prefer the current edition of guidelines and guides, and update links when a newer edition replaces them.
 - If a fact cannot be verified, do not add it. Ask instead.
+- State only what the official source says. Do not add interpretations, estimates or qualifiers (such as "normally", "usually", "most") that the source does not use.
+- A `src` field (in `KB` and flashcards) may be one `SRC` key or a list of keys.
 - Keep the content an entry-level summary. It is not legal advice, and the disclaimer saying so must stay.
 
 ### 2. The site stays neutral
@@ -80,7 +85,7 @@ Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its co
 ### 6. Keep it working on GitHub Pages with no build step
 
 - The site must keep working by opening `index.html` directly in a browser and when served by GitHub Pages from `main`.
-- No build tools, package managers, transpilers or server-side code. No new runtime dependencies. The only external resource is Google Fonts; the site must still be usable if fonts fail to load.
+- No build tools, package managers, transpilers or server-side code. No runtime dependencies and **no external resources**: no web fonts, CDNs, scripts, images or trackers from other servers (they send visitors' data to third parties). Use the system font stack in `--font`.
 - Use relative paths only. Do not rename or move `index.html`.
 - Keep the code to plain modern JavaScript that runs in current browsers without compilation.
 - Use **classic `<script src>` files only**: no ES modules (`type="module"`) and no `fetch()` of local JSON, because both fail when `index.html` is opened from disk. Store data as `.js` files. Add every new file to the script list in `index.html` in the right order (data before views, `js/app.js` last).
@@ -175,6 +180,16 @@ What every block type does, and must keep doing:
 2. Add its labels to `UI[lang].blk`, its name and description to `RX[lang].galNames` / `galDesc`, and an example to `GALLERY`, all in EN, DE and FR.
 3. Add its styles to the *lesson blocks* part of `css/styles.css`, using the tokens.
 4. Document it here with an example, and check it with keyboard only, in all three languages and at 320 px.
+
+## Practice tasks
+
+Practice tasks live in `PRACTICE` (`js/content/practice-epo.js`, one file per pathway). The format is documented in `README.md` (*Practice data format*). Rules for this part:
+
+- **Fictional and neutral.** The Practice Filing Portal is a plain training form. It must not copy the look, names, logos, field layout or workflow of any real patent office's system. Companies and people are obviously invented and labelled *fictional*.
+- **Facts.** A step that states a procedural fact has `src` (SRC keys) and `verify:true`. Rule 1 applies in full: check the fact before adding it. Never give fee amounts; name fee types only and point to the current official fee schedule.
+- **Coach.** Views call only the adapter (`COACH.instruction()`, `COACH.evaluate()`), never the checks directly. A language-model coach must go through a backend you control: never put API keys or secrets in front-end code.
+- **State.** What the learner types is kept in memory for the visit (`PR_FORM`); only completion and mistake counts are saved, under `patent-learning-lab-practice-v1`, with a reset button on the practice hub. An empty field is not counted as a mistake.
+- Hints are short and specific (what is wrong and where to look), never just "wrong".
 
 ## Adding a new patent-system pathway
 

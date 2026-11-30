@@ -25,8 +25,9 @@ Learners choose a patent system and work through a short micro-course, practise 
 | **Instructor dashboard** | Course insights (completion, drop-off per lesson, difficulty per quiz question, learner regions) with each finding linked to a content change, a list of fictional demo learners and their progress, a read-only content preview per lesson, optionally in all three languages side by side, and a block gallery with a working example of every lesson block type. Uses clearly labelled sample data. |
 | **Admin area** | Switch each pathway between *available* and *coming soon*, change the roles of fictional users, and review an activity log. Pathways switched on without content show learners an *in preparation* page. |
 | **Three languages** | English, German and French. |
+| **Practice (guided walkthrough)** | A fictional *Practice Filing Portal*: learners prepare a European patent application for an invented company from a case file. Each step is checked, wrong entries get a short, specific hint, and every procedural fact links to its official source. No fee amounts are shown. Completion and mistake counts are stored only in the browser and can be reset. |
 | **Lesson blocks** | Lessons are lists of blocks, like in modern authoring tools: text, callout, timeline, process (step by step), accordion, tabs, flashcards, sorting activity (drag and drop or buttons), labelled graphic, knowledge check and branching scenario. Each block type is built once, works with keyboard and screen reader, and has all its texts in EN/DE/FR. |
-| **Accessibility** | Keyboard navigation, skip link, visible focus, readable contrast and a table view for every chart. Works on mobile. |
+| **Accessibility** | Designed and tested for keyboard navigation, a skip link, visible focus, readable contrast and a table view for every chart, and on mobile. Not formally audited. |
 
 ## Roles (demo mode)
 
@@ -42,22 +43,25 @@ All demo learners, users, figures and log entries are fictional and labelled as 
 
 ## How it is built
 
-- Plain HTML, CSS and JavaScript with no build step and no dependencies apart from web fonts. The JavaScript is split into classic scripts (no ES modules, no `fetch`), so the site works on GitHub Pages **and** when `index.html` is opened directly from disk:
+- Plain HTML, CSS and JavaScript with no build step and no external dependencies: no web fonts, scripts or images are loaded from other servers (the site uses the visitor's system fonts). The JavaScript is split into classic scripts (no ES modules, no `fetch`), so the site works on GitHub Pages **and** when `index.html` is opened directly from disk:
 
 ```
 index.html             page shell and script tags (order matters)
 css/styles.css         all styles; colours, font, radii and spacing are CSS variables at the top
-js/icons.js            simple line icons (ic())
+js/icons.js            simple line icons drawn for this project (ic())
 js/i18n.js             interface strings in EN/DE/FR
 js/pathways.js         list of patent-system pathways
 js/content/epo.js      European pathway: lessons (as blocks), quiz, sources, tutor knowledge base, block gallery
+js/content/practice-epo.js  practice tasks for the European pathway (data only)
 js/demo-data.js        fictional sample data (insights, demo learners, users, log)
 js/state.js            browser storage, roles and access check, activity log
 js/blocks.js           lesson block components (text, callout, timeline, process, accordion,
                        tabs, flashcards, sorting, graphic, check, branch)
+js/coach.js            coach adapter: rule-based coach now, stub for a future AI coach
 js/views/learner.js    home, course, quiz, certificate, tutor, about
 js/views/instructor.js instructor dashboard, block gallery and shared chart/table helpers
 js/views/admin.js      admin area
+js/views/practice.js   practice hub and guided walkthrough
 js/app.js              header, routing, events
 ```
 
@@ -72,6 +76,51 @@ Source  →  AI draft  →  Expert review  →  Accessibility check  →  Publis
 ```
 
 AI speeds up drafting, but every fact is checked against official sources before publishing, and learner data feeds the next revision.
+
+### Practice data format
+
+Practice tasks are plain data in `js/content/practice-epo.js` (a `.js` file, not JSON, so the site still works when opened from disk). To add a task, add an object to `PRACTICE.tasks`; no code changes are needed. Every text is an `{en, de, fr}` object.
+
+```js
+{
+  id: "epo-file",                 // used in the URL: #practice/walk/epo-file
+  path: "epo",                    // pathway the task belongs to
+  modes: ["walk"],                // practice modes that offer this task
+  title: {en, de, fr}, summary: {en, de, fr},
+  caseFile: [ {k: {en,de,fr}, v: {en,de,fr}} ],   // the fictional facts the learner works from
+  steps: [{
+    id: "appType",
+    kind: "radio",                // text | textarea | select | radio | checks | confirm
+    label: {en,de,fr},            // field label in the portal
+    help: {en,de,fr},             // optional note under the label
+    options: [ {id: "legal", t: {en,de,fr}} ],     // select, radio, checks
+    instr: {en,de,fr},            // what the coach asks the learner to do
+    check: {is: "value", value: "legal"},
+    hints: {
+      empty: {en,de,fr},          // nothing entered yet
+      wrong: {en,de,fr},          // entered, but not right
+      opt: { natural: {en,de,fr} }// one hint per option that can be the problem
+    },
+    rubric: "procedure",          // scorecard criterion (used by test mode)
+    src: "a58",                   // SRC key or list of keys for any fact in this step
+    verify: true                  // the step states a procedural fact: re-check it against src
+  }]
+}
+```
+
+Check types:
+
+| `check.is` | Correct when | Extra fields |
+|---|---|---|
+| `value` | the chosen option is `value` (`"$lang"` = the learner's current language) | `value` |
+| `contains` | the text contains all words of one language list (case and accents ignored) | `all: {en:[…], de:[…], fr:[…]}` |
+| `minLen` | the text has at least `n` characters | `n` |
+| `set` | every `need` option is ticked and no `forbid` option is | `need`, `forbid` |
+| `checked` | the box is ticked | |
+
+The coach shows one hint at a time: for `set`, a wrongly ticked option first, then a missing one. Results are kept per visit; only completion and mistake counts are saved in the browser.
+
+**Coach adapter.** `js/coach.js` defines the interface `instruction(step, lang)` and `evaluate(step, value, lang)` → `{ok, code, msg}`. `ScriptedCoach` implements it with the rules above. `LlmCoachStub` marks where an AI coach could be connected later: it must call a backend you control, which holds the API key. Never put API keys or secrets in front-end code.
 
 ## Run it locally
 
@@ -91,12 +140,40 @@ git clone https://github.com/gizemski/patent-learning-lab.git
 
 ## Sources (European patent pathway)
 
+Every patent-law statement in the course, quiz, tutor, flashcards, sorting activity, block gallery and practice tasks restates what these official EPO sources say. Statements that could not be confirmed on an official page were removed or reworded.
+
 - [EPO – Applying for a patent: the basics](https://epo.org/applying/basics.html)
 - [EPO – How to apply for a patent](https://www.epo.org/en/new-to-patents/how-to-apply-for-a-patent)
-- [European Patent Guide, 5.4.1 Request for examination](https://www.epo.org/en/legal/guide-epc/2024/ga_c5_4_1.html)
-- [European Patent Convention, Art. 99 (Opposition)](https://www.epo.org/en/legal/epc/2020/a99.html)
-- [Guidelines for Examination, General Part](https://epo.org/en/legal/guidelines-epc/2024/foreword_5.html)
 - [EPO – Oppositions](https://epo.org/en/applying/european/oppositions)
+- [EPO – Unitary Patent: start of the system](https://www.epo.org/en/applying/european/unitary/unitary-patent/start)
+- [EPO – Unitary Patent: applying for unitary effect](https://www.epo.org/en/applying/european/unitary/unitary-patent/applying)
+- [European Patent Convention, Art. 2 (European patent)](https://www.epo.org/en/legal/epc/2020/a2.html)
+- [European Patent Convention, Art. 14 (Languages)](https://www.epo.org/en/legal/epc/2020/a14.html)
+- [European Patent Convention, Art. 16 (Receiving Section)](https://www.epo.org/en/legal/epc/2020/a16.html)
+- [European Patent Convention, Art. 18 (Examining Divisions)](https://www.epo.org/en/legal/epc/2020/a18.html)
+- [European Patent Convention, Art. 19 (Opposition Divisions)](https://www.epo.org/en/legal/epc/2020/a19.html)
+- [European Patent Convention, Art. 58 (Entitlement to file a European patent application)](https://www.epo.org/en/legal/epc/2020/a58.html)
+- [European Patent Convention, Art. 75 (Filing of a European patent application)](https://www.epo.org/en/legal/epc/2020/a75.html)
+- [European Patent Convention, Art. 78 (Requirements of a European patent application)](https://www.epo.org/en/legal/epc/2020/a78.html)
+- [European Patent Convention, Art. 79 (Designation of Contracting States)](https://www.epo.org/en/legal/epc/2020/a79.html)
+- [European Patent Convention, Art. 85 (Abstract)](https://www.epo.org/en/legal/epc/2020/a85.html)
+- [European Patent Convention, Art. 89 (Effect of priority right)](https://www.epo.org/en/legal/epc/2020/a89.html)
+- [European Patent Convention, Art. 90 (Examination on filing and as to formal requirements)](https://www.epo.org/en/legal/epc/2020/a90.html)
+- [European Patent Convention, Art. 92 (Drawing up of the European search report)](https://www.epo.org/en/legal/epc/2020/a92.html)
+- [European Patent Convention, Art. 93 (Publication of the European patent application)](https://www.epo.org/en/legal/epc/2020/a93.html)
+- [European Patent Convention, Art. 94 (Examination of the European patent application)](https://www.epo.org/en/legal/epc/2020/a94.html)
+- [European Patent Convention, Art. 97 (Grant or refusal)](https://www.epo.org/en/legal/epc/2020/a97.html)
+- [European Patent Convention, Art. 99 (Opposition)](https://www.epo.org/en/legal/epc/2020/a99.html)
+- [European Patent Convention, Art. 100 (Grounds for opposition)](https://www.epo.org/en/legal/epc/2020/a100.html)
+- [European Patent Convention, Art. 101 (Examination of the opposition)](https://www.epo.org/en/legal/epc/2020/a101.html)
+- [European Patent Convention, Art. 105a (Request for limitation or revocation)](https://www.epo.org/en/legal/epc/2020/a105a.html)
+- [Implementing Regulations to the EPC, Rule 39 (Designation fees and deemed withdrawal)](https://www.epo.org/en/legal/epc/2020/r39.html)
+- [Implementing Regulations to the EPC, Rule 62 (Extended European search report)](https://www.epo.org/en/legal/epc/2020/r62.html)
+- [Implementing Regulations to the EPC, Rule 65 (Transmittal of the search report)](https://www.epo.org/en/legal/epc/2020/r65.html)
+- [Implementing Regulations to the EPC, Rule 68 (Form of the publication)](https://www.epo.org/en/legal/epc/2020/r68.html)
+- [Implementing Regulations to the EPC, Rule 70 (Request for examination)](https://www.epo.org/en/legal/epc/2020/r70.html)
+- [Implementing Regulations to the EPC, Rule 71 (Examination procedure)](https://www.epo.org/en/legal/epc/2020/r71.html)
+- [Guidelines for Examination (2026), D-I, 4 (Entitlement to file an opposition)](https://www.epo.org/en/legal/guidelines-epc/2026/d_i_4.html)
 
 ## Author
 

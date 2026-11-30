@@ -15,7 +15,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
    on a static site anyone can pick any role, and all code and demo data can be
    downloaded. Real access control needs a server with authentication. */
 const ROLES=["learner","instructor","admin"];
-const PAGES={learner:["home","course","tutor","about"],instructor:["instructor","about"],admin:["admin","instructor","about"]};
+const PAGES={learner:["home","course","practice","tutor","about"],instructor:["instructor","about"],admin:["admin","instructor","about"]};
 const ROLE_HOME={learner:"home",instructor:"instructor",admin:"admin"};
 const role=()=>ROLES.includes(S.role)?S.role:"learner";
 const canView=page=>PAGES[role()].includes(page);
@@ -27,6 +27,17 @@ let D=freshDemo();
 try{const raw=localStorage.getItem(DKEY); if(raw) D=Object.assign(freshDemo(),JSON.parse(raw));}catch(e){}
 const saveD=()=>{try{localStorage.setItem(DKEY,JSON.stringify(D));}catch(e){}};
 function logEv(type,params={}){ D.log.unshift({ts:Date.now(),who:role(),type,params}); D.log=D.log.slice(0,50); saveD(); }
+
+/* ---------- practice results: the learner's own, this browser only ----------
+   walk: {taskId:{done,ts}} completed walkthroughs; mistakes: {"task/step/code": count} */
+const PKEY="patent-learning-lab-practice-v1";
+const freshPS=()=>({walk:{},mistakes:{}});
+let PS=freshPS();
+try{const raw=localStorage.getItem(PKEY); if(raw) PS=Object.assign(freshPS(),JSON.parse(raw));}catch(e){}
+const savePS=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PS));}catch(e){}};
+const resetPS=()=>{PS=freshPS(); try{localStorage.removeItem(PKEY);}catch(e){}};
+const noteMistake=(task,step,code)=>{const k=task+"/"+step+"/"+code; PS.mistakes[k]=(PS.mistakes[k]||0)+1; savePS();};
+const markWalkDone=task=>{PS.walk[task]={done:true,ts:Date.now()}; savePS();};
 
 /* ---------- pathways: availability (admin can override) and content readiness ---------- */
 const pathAvail=p=>p.id in D.pathAvail?D.pathAvail[p.id]:!!p.avail;

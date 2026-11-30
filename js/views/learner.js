@@ -148,11 +148,15 @@ function certView(){
     <div>${t.certDid(Math.round((S.best||0)*100))}</div><p class="muted small" style="margin-top:16px">Patent Learning Lab · ${d}</p></div></div>`;
 }
 
+/* ---------- sources: a "src" field is one SRC key or a list of keys ---------- */
+const srcList=k=>[].concat(k||[]).map(x=>SRC[x]).filter(Boolean);
+const srcLinks=list=>list.map(s=>`<a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join("; ");
+
 /* ---------- tutor ---------- */
 function answer(q){
   const s=q.toLowerCase(); let best=null,score=0;
   KB.forEach(k=>{const n=k.kw.filter(w=>s.includes(w)).length; if(n>score){score=n;best=k;}});
-  return best?{text:L(best.a),src:SRC[best.src]}:{text:T().fallback,src:null};
+  return best?{text:L(best.a),src:srcList(best.src)}:{text:T().fallback,src:null};
 }
 function tutor(){
   if(!pathReady(curPath())) return prepView();
@@ -171,7 +175,7 @@ function ask(q){ chat.push({me:q}); chat.push({bot:true,...answer(q)}); drawChat
 function drawChat(){
   const c=document.getElementById("chat"); if(!c) return; const t=T();
   c.innerHTML=chat.map(m=>m.me?`<div class="msg me">${esc(m.me)}</div>`:
-    `<div class="msg bot">${m.hello?t.hello:esc(m.text)}${m.src?`<span class="cite">${ic("file")}<span>${t.srcLbl}: <a href="${m.src.u}" target="_blank" rel="noopener">${m.src.t}</a></span></span>`:""}</div>`).join("");
+    `<div class="msg bot">${m.hello?t.hello:esc(m.text)}${m.src&&m.src.length?`<span class="cite">${ic("file")}<span>${t.srcLbl}: ${srcLinks(m.src)}</span></span>`:""}</div>`).join("");
   c.scrollTop=c.scrollHeight;
 }
 

@@ -1,6 +1,6 @@
 /* ---------- shell ---------- */
 const app=document.getElementById("app");
-const VIEWS={home,course,tutor,about,instructor,admin};
+const VIEWS={home,course,practice,tutor,about,instructor,admin};
 let notice=null;
 const announce=msg=>{const a=document.getElementById("announce"); a.textContent=""; setTimeout(()=>{a.textContent=msg;},50);};
 const navName=k=>T().nav[k]||R().nav[k];
@@ -10,7 +10,7 @@ function shell(){
   document.getElementById("skip").textContent=t.skip;
   document.getElementById("nav").innerHTML=PAGES[r].map(k=>`<a href="#${k}" ${view.page===k?'aria-current="page"':''}>${navName(k)}</a>`).join("");
   document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===S.lang));
-  document.getElementById("viewas").textContent=x.viewAs+":";
+  document.getElementById("viewas").textContent=x.viewAs+(S.lang==="fr"?" :":":");
   document.querySelectorAll("[data-role]").forEach(b=>{b.textContent=x.roles[b.dataset.role];b.setAttribute("aria-pressed",b.dataset.role===r);});
   document.getElementById("demo").textContent=x.demo;
   const bn=document.getElementById("banner"); bn.hidden=r==="learner"; bn.innerHTML=r==="learner"?"":`<div>${x.banner(x.roles[r])}</div>`;
@@ -36,7 +36,7 @@ function route(){
     history.replaceState(null,"","#"+p);
   }
   const prev=view.page+"/"+view.sub+"/"+view.pv;
-  view.page=p; view.sub=sub;
+  view.page=p; view.sub=sub; view.task=p==="practice"?parts[2]||null:null;
   /* #course = My courses; #course/<1..n> = a lesson; #course/quiz, #course/cert */
   if(p==="course"){ const v=sub; view.lesson=v==="quiz"||v==="cert"?v:(v&&LESSONS[+v-1]?+v-1:null); }
   if(p==="instructor"&&sub==="preview"){ const v=parts[2]; view.pv=v==="quiz"?"quiz":(v!==undefined&&LESSONS[+v]?+v:0); } else view.pv=undefined;

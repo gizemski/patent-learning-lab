@@ -101,11 +101,11 @@ const BLOCKS={
   /* ---------- flashcards: term on the front, definition on the back ---------- */
   flashcards:{
     render(b,lg,id,h){ const u=BU(lg), st=bstate(id,()=>({i:0,back:false})), n=b.cards.length, cd=b.cards[st.i];
-      const src=st.back&&cd.src&&typeof SRC!=="undefined"&&SRC[cd.src];
+      const src=st.back&&typeof SRC!=="undefined"?[].concat(cd.src||[]).map(k=>SRC[k]).filter(Boolean):[];
       return bTitle(b,lg,h,id)+`<p class="small muted">${u.fcHint}</p>
         <button class="fc ${st.back?"back":""}" data-a="flip"><span class="fc-side">${st.back?u.def:u.term}</span>
           <span class="fc-txt">${X(st.back?cd.back:cd.front,lg)}</span><span class="fc-turn">${ic("turn")}${u.turn}</span></button>
-        ${src?`<p class="cite">${ic("file")}<span>${u.src}: <a href="${src.u}" target="_blank" rel="noopener">${esc(src.t)}</a></span></p>`:""}
+        ${src.length?`<p class="cite">${ic("file")}<span>${u.src}: ${src.map(s=>`<a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join("; ")}</span></p>`:""}
         <div class="b-row"><button class="btn quiet" data-a="prev" ${dis(st.i===0)}>${u.prevCard}</button>
           <span class="small muted">${u.card(st.i+1,n)}</span>
           <button class="btn quiet" data-a="next" ${dis(st.i===n-1)}>${u.nextCard}</button></div>`; },
