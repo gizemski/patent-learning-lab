@@ -35,7 +35,7 @@ Guidance for working on **Patent Learning Lab**, a multilingual (English, German
 
 Helpers: `T()`, `P()` and `R()` return the current language object of `UI`, `PX` and `RX`; `L(obj)` picks the current language from an `{en,de,fr}` object; `esc()` escapes HTML.
 
-Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#practice` (practice hub), `#practice/walk/<taskId>` (guided walkthrough), `#practice/role/<roleplayId>` (role-play), `#practice/test/<testId>` (test mode and scorecard), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]|blocks|evals]`, `#admin[/pathways|users|log]`.
+Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#practice` (practice hub), `#practice/walk/<taskId>` (guided walkthrough), `#practice/role/<roleplayId>` (role-play), `#practice/test/<testId>` (test mode and scorecard), `#practice/results` (the learner's own practice results), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]|blocks|evals]`, `#admin[/pathways|users|log]`.
 
 ## Rules
 
@@ -194,6 +194,7 @@ Practice tasks live in `PRACTICE` (`js/content/practice-epo.js`, one file per pa
 - Hints are short and specific (what is wrong and where to look), never just "wrong".
 - **Tests** (`PRACTICE.tests`) reuse a task's form and a role-play's questions without help, hints or feedback. Scores use `PRACTICE.rubric`; every criterion needs `fb.good`, `fb.mid` and `fb.low` in all three languages. Saved results keep only ids and result codes, never typed text.
 - **Test cases** (`EVALS`): when you fix a wrong hint, tutor answer or guardrail, add a case for it. All cases must pass on `#instructor/evals` before you finish a change. The page shows live results, not sample data, and says so.
+- **Your results** (`#practice/results`) shows only the learner's own data from `PS`, labelled as their own data (not sample data). *Was this helpful?* (`helpful(key)`) stores only the rated item's id and the vote (`PS.fb`); the coach log (`PS.log`, last 50) stores activity, item id and result code. Never store what the learner typed, the tutor question included.
 - **Role-plays** (`PRACTICE.roleplays`): the character is invented, named like a placeholder and labelled *fictional*. Wrong replies must teach something (never promise outcomes or dates, never guess fee amounts). Facts in replies or feedback carry `src`. Inside the dialogue the characters use the formal address (German *Sie*, French *vous*); everything that speaks to the learner keeps German *du*.
 
 ## Adding a new patent-system pathway

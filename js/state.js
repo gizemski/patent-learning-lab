@@ -31,15 +31,19 @@ function logEv(type,params={}){ D.log.unshift({ts:Date.now(),who:role(),type,par
 /* ---------- practice results: the learner's own, this browser only ----------
    walk: {taskId:{done,ts}} completed walkthroughs; role: {roleplayId:{done,ts,first,secs}} finished role-plays;
    tests: {testId:[{ts,secs,crit:{criterionId:[right,total]},items:[{id,ok,code}]}]} test results (ids and codes only, no typed text);
-   mistakes: {"task/step/code": count} */
+   mistakes: {"task/step/code": count};
+   fb: {key: "up"|"down"} answers to "Was this helpful?" (key = coach hint or tutor answer id, never typed text);
+   log: [{ts,a,o,i,c}] the coach's last 50 decisions: activity (walk|role|test), owner id, item id, result code */
 const PKEY="patent-learning-lab-practice-v1";
-const freshPS=()=>({walk:{},role:{},tests:{},mistakes:{}});
+const freshPS=()=>({walk:{},role:{},tests:{},mistakes:{},fb:{},log:[]});
 let PS=freshPS();
 try{const raw=localStorage.getItem(PKEY); if(raw) PS=Object.assign(freshPS(),JSON.parse(raw));}catch(e){}
 const savePS=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PS));}catch(e){}};
 const resetPS=()=>{PS=freshPS(); try{localStorage.removeItem(PKEY);}catch(e){}};
 const noteMistake=(task,step,code)=>{const k=task+"/"+step+"/"+code; PS.mistakes[k]=(PS.mistakes[k]||0)+1; savePS();};
 const markWalkDone=task=>{PS.walk[task]={done:true,ts:Date.now()}; savePS();};
+const setVote=(key,v)=>{PS.fb[key]=v; savePS();};
+const logCoach=(a,o,i,c)=>{PS.log.push({ts:Date.now(),a,o,i,c}); PS.log=PS.log.slice(-50); savePS();};
 const saveTestResult=(id,res)=>{(PS.tests[id]=PS.tests[id]||[]).push(res); PS.tests[id]=PS.tests[id].slice(-20); savePS();};
 const markRoleDone=(id,first,secs)=>{PS.role[id]={done:true,ts:Date.now(),first,secs}; savePS();};
 

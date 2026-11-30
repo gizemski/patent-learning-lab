@@ -600,3 +600,19 @@ footer .card{padding:var(--s4) var(--s5);background:transparent}
 .ev-h{margin-top:var(--s5)}
 .ev-st{display:inline-flex;align-items:center;gap:var(--s1);font-weight:var(--fw-semi);white-space:nowrap}
 .ev-st.ok{color:var(--success)} .ev-st.bad{color:var(--danger)}
+
+/* ---------- practice: "Was this helpful?" and Your results ---------- */
+.helpful{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s2);font-size:var(--fs-sm)}
+.helpful .chip{min-height:32px}
+.helpful .chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.coach-fb>div{min-width:0}
+.pr-foot-btns{display:flex;gap:var(--s2);flex-wrap:wrap}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:var(--s4);align-items:start}
+.res-grid .chart-card{margin:0}
+.res-mis{padding-left:var(--s5);margin:0}
+.res-mis li{margin:var(--s3) 0;display:grid;gap:2px}
+.res-mis b{font-weight:var(--fw-semi)}
+.res-sec{margin-top:var(--s5)}
+.res-sec h3{margin-bottom:var(--s2)}
+.res-sec .ev-st{white-space:normal;align-items:flex-start}
+.res-sec .ev-st .ic{margin-top:3px}

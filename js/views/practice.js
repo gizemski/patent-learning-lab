@@ -30,8 +30,28 @@ function practice(){
   if(rp&&rp.path===S.path) return practiceRole(rp);
   const ts=view.sub==="test"&&prTest(view.task);
   if(ts&&ts.path===S.path) return practiceTest(ts);
+  if(view.sub==="results") return practiceResults();
   practiceHub();
 }
+
+/* ---------- "Was this helpful?" on coach hints and tutor answers ----------
+   Stores only which hint or answer was rated (its id) and the vote, never typed text. */
+function helpful(key){
+  const x=T().pr, v=PS.fb[key];
+  return `<div class="helpful" data-hkey="${esc(key)}" role="group" aria-label="${x.helpQ}"><span>${x.helpQ}</span>
+    <button type="button" class="chip" data-help="up" aria-pressed="${v==="up"}">${x.helpYes}</button>
+    <button type="button" class="chip" data-help="down" aria-pressed="${v==="down"}">${x.helpNo}</button>
+    <span class="small muted" data-hthanks>${v?x.helpThanks:""}</span></div>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-help]"); if(!b) return;
+  const box=b.closest("[data-hkey]"), key=box.dataset.hkey, v=b.dataset.help;
+  setVote(key,v);
+  /* update in place, so focus stays on the button and nothing else is re-read */
+  box.querySelectorAll("[data-help]").forEach(n=>n.setAttribute("aria-pressed",n.dataset.help===v));
+  box.querySelector("[data-hthanks]").textContent=T().pr.helpThanks;
+  if(!box.closest("[aria-live]")) announce(T().pr.helpThanks);   // inside the tutor chat, its own live region reads it
+});
 
 /* ---------- hub: the tasks of the selected pathway ---------- */
 function practiceHub(){
@@ -52,7 +72,8 @@ function practiceHub(){
         <div class="mc-top"><span class="eyebrow">${x.tsEy}</span><span class="badge ${last?"ok":""}">${last?ic("check")+x.tsLast(tot[0],tot[1]):x.notDone}</span></div>
         <h2 id="prx-${t.id}" class="sec-h">${esc(L(t.title))}</h2><p class="muted">${esc(L(t.summary))}</p>
         <a class="btn" href="#practice/test/${t.id}">${last?x.tsAgain:x.tsStart}</a></section>`;}).join("")}</div>
-    <div class="myprog-foot pr-foot"><span class="small muted">${x.store}</span><button class="btn quiet" id="pr-reset">${x.reset}</button></div>`;
+    <div class="myprog-foot pr-foot"><span class="small muted">${x.store}</span>
+      <span class="pr-foot-btns"><a class="btn ghost" href="#practice/results">${ic("chart")}${x.resH}</a><button class="btn quiet" id="pr-reset">${x.reset}</button></span></div>`;
   const r=document.getElementById("pr-reset"); let armed=false;
   r.addEventListener("click",()=>{ if(!armed){armed=true;r.textContent=x.resetConfirm;return;}
     resetPS(); Object.keys(PR_FORM).forEach(k=>delete PR_FORM[k]); Object.keys(PR_RES).forEach(k=>delete PR_RES[k]); Object.keys(PR_SUB).forEach(k=>delete PR_SUB[k]); Object.keys(PR_COACH).forEach(k=>delete PR_COACH[k]); Object.keys(PR_PAST).forEach(k=>delete PR_PAST[k]); Object.keys(RP).forEach(k=>delete RP[k]); Object.keys(TS).forEach(k=>delete TS[k]);
@@ -121,7 +142,8 @@ function prCoach(task){
   const fbIc={ok:ic("check"),bad:ic("alert"),info:ic("chat"),done:ic("award")};
   /* feedback is stored as data (kind + step/code), and worded here in the current language */
   const fbText=f=>f.k==="bad"?COACH.message(task.steps[f.step],f.code,lg):f.k==="ok"?x.moved(f.next+1):f.k==="done"?x.allDone:L(cp.handover);
-  const fbHtml=fb?`<div class="coach-fb ${fb.k}">${fbIc[fb.k]}<p><b>${x.fbLbl[fb.k]}</b> ${esc(fbText(fb))}</p></div>`:"";
+  const fbHtml=fb?`<div class="coach-fb ${fb.k}">${fbIc[fb.k]}<div><p><b>${x.fbLbl[fb.k]}</b> ${esc(fbText(fb))}</p>
+    ${fb.k==="bad"?helpful("coach:"+task.id+"/"+task.steps[fb.step].id+"/"+fb.code):""}</div></div>`:"";
   return `<aside class="coach${co.min?" min":""}" id="coach" aria-labelledby="coach-h">
     <div class="coach-bar"><h2 id="coach-h">${ic("chat")}${esc(L(cp.name))}</h2><span class="small coach-of">${x.stepOf(co.cur+1,n)}</span>
       <button class="linkbtn" id="coach-min" aria-expanded="${!co.min}" aria-controls="coach-body">${co.min?x.coachOpen:x.coachMin}</button></div>
@@ -198,7 +220,7 @@ function bindWalk(task){
     on("coach-min",()=>{co.min=!co.min; paint("coach-min");});
     on("coach-check",()=>{
       const st=task.steps[co.cur], r=COACH.evaluate(st,prVal(task,st),lg);
-      (PR_RES[task.id]||(PR_RES[task.id]={}))[st.id]=r; if(!r.ok&&r.code!=="empty") noteMistake(task.id,st.id,r.code);
+      (PR_RES[task.id]||(PR_RES[task.id]={}))[st.id]=r; if(!r.ok&&r.code!=="empty") noteMistake(task.id,st.id,r.code); logCoach("walk",task.id,st.id,r.code);
       const prev=co.cur; co.spot=null;
       if(!r.ok){ co.fb={k:"bad",step:co.cur,code:r.code}; paint("coach-check"); say(x.fbLbl.bad+" "+r.msg); return; }
       if(prAllOk(task)){ co.fb={k:"done"}; paint("coach-check",prev); say(x.fbLbl.ok+" "+x.allDone); return; }
@@ -240,6 +262,7 @@ function bindWalk(task){
     form.addEventListener("input",upd); form.addEventListener("change",upd);
     form.addEventListener("click",e=>{ if(e.target.closest("[data-backcoach]")){ co.min=false; paint("coach-check"); } });
     form.addEventListener("submit",e=>{e.preventDefault(); const first=prCheckAll(task);
+      logCoach("walk",task.id,"*",task.steps.filter(s=>PR_RES[task.id][s.id].ok).length+"/"+n);
       if(first<0){ PR_SUB[task.id]=String(Date.now()).slice(-6); markWalkDone(task.id);
         render(); announce(x.rcptP); const r=document.getElementById("pr-rcpt"); if(r) r.focus(); return; }
       /* the coach jumps to the first step that is not right and shows its hint */
@@ -326,7 +349,7 @@ function bindRole(rp){
   app.querySelectorAll("[data-rpc]").forEach(b=>b.addEventListener("click",()=>{
     const i=+b.dataset.rpc, id=st.scene, sc=rp.scenes[id], c=sc.choices[i];
     st.log.push({k:"me",scene:id,c:i},{k:"fb",scene:id,c:i});
-    if(!(id in st.first)) st.first[id]=!!c.ok;
+    if(!(id in st.first)) st.first[id]=!!c.ok; logCoach("role",rp.id,id,"choice:"+i);
     if(!c.ok){ noteMistake(rp.id,id,"choice:"+i); render(); focusLast(".rp-fb"); announce(x.rpBad+" "+L(c.fb)); return; }
     rpEnter(rp,sc.next); render(); announce(x.rpOk+" "+L(c.fb)); setTimeout(after,600);
   }));
@@ -338,7 +361,7 @@ function bindRole(rp){
     f.addEventListener("input",upd); f.addEventListener("change",upd);
     f.addEventListener("submit",e=>{e.preventDefault();
       const r=COACH.evaluate(step,prVal(task,step),lg); (PR_RES[task.id]||(PR_RES[task.id]={}))[step.id]=r;
-      if(!(st.scene in st.first)&&r.code!=="empty") st.first[st.scene]=r.ok;   // checking an empty field is not an attempt
+      if(!(st.scene in st.first)&&r.code!=="empty") st.first[st.scene]=r.ok; logCoach("role",rp.id,step.id,r.code);   // checking an empty field is not an attempt
       if(!r.ok){ if(r.code!=="empty") noteMistake(rp.id,step.id,r.code); render();
         const t=document.getElementById(prFid(step)), c=t&&(t.matches("fieldset")?t.querySelector("input"):t); if(c) c.focus(); announce(x.fbLbl.bad+" "+r.msg); return; }
       st.log.push({k:"portal",scene:st.scene}); rpEnter(rp,sc.next); render(); announce(x.rpPortalDone(L(step.label))); setTimeout(after,600); });
@@ -436,6 +459,65 @@ function bindTest(t){
       document.getElementById("ts-finish").textContent=x.tsFinishAnyway; return; }
     const res=tsScore(t); st.res=res; st.phase="done";
     res.items.filter(i=>!i.ok&&i.code!=="empty"&&i.code!=="none").forEach(i=>noteMistake(t.id,i.id,i.code));
-    saveTestResult(t.id,res); render(); const c=document.getElementById("ts-card"); if(c) c.focus();
+    saveTestResult(t.id,res); const tt=tsTotal(res); logCoach("test",t.id,"*",tt[0]+"/"+tt[1]); render(); const c=document.getElementById("ts-card"); if(c) c.focus();
     const tot=tsTotal(res); announce(x.tsTotal(tot[0],tot[1])); });
+}
+
+/* =========================================================
+   Your results: the learner's own practice data from this browser (PS). Never other learners'.
+   ========================================================= */
+/* What a stored mistake or log entry refers to: owner = task, role-play or test id; item = step or scene id. */
+function prItem(owner,item,code){
+  const lg=S.lang, x=T().pr;
+  const t=prTask(owner), rp=prRp(owner), ts=prTest(owner);
+  const task=t||(rp&&rpTask(rp))||(ts&&prTask(ts.task)), dlg=rp||(ts&&tsRp(ts));
+  const kind=t?x.walk:rp?x.rpEy:ts?x.tsEy:"";
+  const step=task&&task.steps.find(s=>s.id===item);
+  if(step) return {kind,label:L(step.label),detail:code==="ok"?x.fbLbl.ok:COACH.message(step,code,lg)};
+  const sc=dlg&&dlg.scenes[item];
+  if(sc){ const c=code.startsWith("choice:")?sc.choices[+code.slice(7)]:null;
+    return {kind,label:dlg.character.name+": "+L(sc.text),detail:c?(c.ok?x.rpOk:x.rpBad)+" "+L(c.fb):x.tsNoAnswer}; }
+  if(item==="*"){ const [k,n]=code.split("/"); return {kind,label:t?x.resForm:x.tsCardH,detail:x.tsTotal(+k,+n)}; }
+  return null;
+}
+
+function practiceResults(){
+  const x=T().pr, lg=S.lang;
+  const tasks=prTasks(), rps=prRps(), tests=prTests();
+  const walkDone=tasks.filter(t=>PS.walk[t.id]&&PS.walk[t.id].done).length, rpDone=rps.filter(r=>PS.role[r.id]&&PS.role[r.id].done).length;
+  const runs=tests.flatMap(t=>PS.tests[t.id]||[]);
+  const best=runs.length?Math.max(...runs.map(r=>{const [k,n]=tsTotal(r); return Math.round(k/n*100);})):null;
+  /* average per criterion over all test attempts, in % */
+  const rows=PRACTICE.rubric.map(r=>{const v=runs.filter(u=>u.crit[r.id]).map(u=>u.crit[r.id][0]/u.crit[r.id][1]);
+    return v.length?[L(r.t),Math.round(v.reduce((a,b)=>a+b,0)/v.length*100)]:null;}).filter(Boolean);
+  const chart=rows.length?chartCard("crit",x.resAvgH,x.resAvgSub(runs.length),rows,-1):`<div class="card pad"><h3>${x.resAvgH}</h3><p class="muted">${x.resNoTests}</p></div>`;
+  /* most frequent mistakes (this pathway only) */
+  const own=new Set([...tasks,...rps,...tests].map(o=>o.id));
+  const top=Object.entries(PS.mistakes).map(([k,n])=>{const [o,i,...c]=k.split("/"); return {o,i,c:c.join("/"),n};})
+    .filter(m=>own.has(m.o)).sort((a,b)=>b.n-a.n).slice(0,5).map(m=>({...m,info:prItem(m.o,m.i,m.c)})).filter(m=>m.info);
+  const votes=Object.values(PS.fb), up=votes.filter(v=>v==="up").length, down=votes.filter(v=>v==="down").length;
+  const log=PS.log.filter(e=>own.has(e.o)).slice(-20).reverse().map(e=>({e,info:prItem(e.o,e.i,e.c)})).filter(r=>r.info);
+  const when=ts=>new Date(ts).toLocaleString(LOC(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  const okCode=c=>c==="ok"||/^(\d+)\/\1$/.test(c);
+  app.innerHTML=`<div class="page-head"><a class="small" href="#practice">${x.back}</a>
+      <div class="eyebrow" style="margin-top:var(--s3)">${x.ey}</div><h1>${x.resH}</h1><p class="muted">${x.resP}</p></div>
+    <div class="kpis">
+      <div class="card kpi"><b>${x.of(walkDone,tasks.length)}</b><span>${x.resWalk}</span></div>
+      <div class="card kpi"><b>${x.of(rpDone,rps.length)}</b><span>${x.resRole}</span></div>
+      <div class="card kpi"><b>${runs.length}</b><span>${x.resTests}</span></div>
+      <div class="card kpi"><b>${best===null?"–":pct(best)}</b><span>${x.resBest}</span></div></div>
+    <div class="res-grid">${chart}
+      <section class="card pad" aria-labelledby="res-mis-h"><h3 id="res-mis-h">${x.resMisH}</h3>
+        ${top.length?`<ol class="res-mis">${top.map(m=>`<li><b>${esc(m.info.label)}</b><span class="small muted">${esc(m.info.kind)} · ${x.times(m.n)}</span><span>${esc(m.info.detail)}</span></li>`).join("")}</ol>`:`<p class="muted">${x.resNoMis}</p>`}
+      </section></div>
+    <section class="card pad res-sec" aria-labelledby="res-fb-h"><h3 id="res-fb-h">${x.resFbH}</h3>
+      <p>${votes.length?x.resFb(up,down):x.resNoFb}</p></section>
+    <section class="res-sec" aria-labelledby="res-log-h"><h3 id="res-log-h">${x.resLogH}</h3><p class="small muted">${x.resLogP}</p>
+      ${log.length?rtable(x.resLogCap,x.resLogCols,log.map(({e,info})=>[esc(when(e.ts)),esc(info.kind),esc(info.label),
+        `<span class="ev-st ${okCode(e.c)?"ok":"bad"}">${okCode(e.c)?ic("check"):ic("alert")}${esc(info.detail)}</span>`])):`<p class="muted">${x.resNoLog}</p>`}</section>
+    <div class="myprog-foot pr-foot"><span class="small muted">${x.store}</span><button class="btn quiet" id="pr-reset">${x.reset}</button></div>`;
+  const r=document.getElementById("pr-reset"); let armed=false;
+  r.addEventListener("click",()=>{ if(!armed){armed=true;r.textContent=x.resetConfirm;return;}
+    resetPS(); [PR_FORM,PR_RES,PR_SUB,PR_COACH,PR_PAST,RP,TS].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));
+    render(); announce(x.resetDone); const b=document.getElementById("pr-reset"); if(b) b.focus(); });
 }

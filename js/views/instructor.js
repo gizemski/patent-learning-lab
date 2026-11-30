@@ -1,10 +1,11 @@
 /* ---------- charts (shared): every chart has a table view ---------- */
+const unitTxt=(v,unit)=>unit==="%"?v+(S.lang==="en"?"%":"\u202f%"):v+unit;   // "20%" in English, "20 %" (narrow no-break space) in German and French
 function bars(id,rows,hiIdx,unit){
-  return `<div class="bars" id="${id}" role="img" aria-label="${esc(rows.map(r=>r[0]+": "+r[1]+unit).join(", "))}">${rows.map((r,i)=>
-    `<div class="bar-row" data-tip="${esc(r[2]||r[0])}: ${r[1]}${unit}"><span class="bl">${esc(r[0])}</span>
-      <div class="track"><div class="fill ${i===hiIdx?'hi':''}" style="width:${r[1]}%"></div></div><span class="bv">${r[1]}${unit}</span></div>`).join("")}</div>`;
+  return `<div class="bars" id="${id}" role="img" aria-label="${esc(rows.map(r=>r[0]+": "+unitTxt(r[1],unit)).join(", "))}">${rows.map((r,i)=>
+    `<div class="bar-row" data-tip="${esc(r[2]||r[0])}: ${unitTxt(r[1],unit)}"><span class="bl">${esc(r[0])}</span>
+      <div class="track"><div class="fill ${i===hiIdx?'hi':''}" style="width:${r[1]}%"></div></div><span class="bv">${unitTxt(r[1],unit)}</span></div>`).join("")}</div>`;
 }
-function table(rows,unit,cap){const t=T();return `<table class="data">${cap?`<caption class="sr-only">${cap}</caption>`:""}<thead><tr><th scope="col">${t.colItem}</th><th scope="col">${t.colVal}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[2]||r[0])}</td><td>${r[1]}${unit}</td></tr>`).join("")}</tbody></table>`;}
+function table(rows,unit,cap){const t=T();return `<table class="data">${cap?`<caption class="sr-only">${cap}</caption>`:""}<thead><tr><th scope="col">${t.colItem}</th><th scope="col">${t.colVal}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[2]||r[0])}</td><td>${unitTxt(r[1],unit)}</td></tr>`).join("")}</tbody></table>`;}
 function chartCard(key,title,sub,rows,hi){
   const t=T();
   return `<div class="card chart-card"><div class="chart-head"><div><h3>${title}</h3><div class="small muted">${sub}</div></div>

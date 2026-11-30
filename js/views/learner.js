@@ -156,7 +156,7 @@ const srcLinks=list=>list.map(s=>`<a href="${s.u}" target="_blank" rel="noopener
 function answer(q){
   const s=q.toLowerCase(); let best=null,score=0;
   KB.forEach(k=>{const n=k.kw.filter(w=>s.includes(w)).length; if(n>score){score=n;best=k;}});
-  return best?{text:L(best.a),src:srcList(best.src)}:{text:T().fallback,src:null};
+  return best?{text:L(best.a),src:srcList(best.src),kb:KB.indexOf(best)}:{text:T().fallback,src:null,kb:"none"};
 }
 function tutor(){
   if(!pathReady(curPath())) return prepView();
@@ -171,11 +171,12 @@ function tutor(){
   drawChat();
   document.getElementById("askf").addEventListener("submit",e=>{e.preventDefault();const i=document.getElementById("askq");if(i.value.trim()){ask(i.value.trim());i.value="";}});
 }
-function ask(q){ chat.push({me:q}); chat.push({bot:true,...answer(q)}); drawChat(); }
+function ask(q){ chat.push({me:q}); const a=answer(q); chat.push({bot:true,kb:a.kb,src:a.src}); drawChat(); }
 function drawChat(){
   const c=document.getElementById("chat"); if(!c) return; const t=T();
   c.innerHTML=chat.map(m=>m.me?`<div class="msg me">${esc(m.me)}</div>`:
-    `<div class="msg bot">${m.hello?t.hello:esc(m.text)}${m.src&&m.src.length?`<span class="cite">${ic("file")}<span>${t.srcLbl}: ${srcLinks(m.src)}</span></span>`:""}</div>`).join("");
+    /* answers are looked up again here, so they follow language switches; only the answer id is rated */
+    `<div class="msg bot">${m.hello?t.hello:esc(m.kb==="none"?t.fallback:L(KB[m.kb].a))}${m.src&&m.src.length?`<span class="cite">${ic("file")}<span>${t.srcLbl}: ${srcLinks(m.src)}</span></span>`:""}${m.hello?"":helpful("tutor:"+m.kb)}</div>`).join("");
   c.scrollTop=c.scrollHeight;
 }
 
