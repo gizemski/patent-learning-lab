@@ -27,6 +27,8 @@ Learners choose a patent system and work through a short micro-course, practise 
 | **Three languages** | English, German and French. |
 | **Practice (guided walkthrough)** | A fictional *Practice Filing Portal*: learners prepare a European patent application for an invented company from a case file. A floating **coach** gives one instruction at a time, checks the step and gives a short, specific hint when something is not right. Learners can *Repeat instruction*, use *Show me where* (the field is highlighted and focused) or *Ask an expert*. The coach remembers steps that needed another try in earlier practice. Every procedural fact links to its official source; no fee amounts are shown. Completion and mistake counts are stored only in the browser and can be reset. |
 | **Practice (role-play)** | Learners act as a trainee in a patent support team. A fictional inventor in a hurry asks what happens next and what she has to pay. Learners pick replies (branching dialogue with feedback and sources), complete steps in the practice portal along the way, and get a short summary per criterion with the time taken. Wrong replies can be tried again; only the first try counts. |
+| **Practice (test mode)** | The walkthrough form and the role-play questions on your own: no coach, no hints, one try per question. A scorecard rates five criteria (correct procedural step, deadline identified, fees explained, clear communication, checked completeness) with one sentence of feedback each, the time taken and a list of what to review. Results are stored only in the browser. |
+| **Test cases** | The instructor area has a *Test cases* page that runs saved test cases live in the browser: coach checks and hints, the AI tutor's cited sources, and the guardrails for a future AI coach. Each shows passed or failed. |
 | **Lesson blocks** | Lessons are lists of blocks, like in modern authoring tools: text, callout, timeline, process (step by step), accordion, tabs, flashcards, sorting activity (drag and drop or buttons), labelled graphic, knowledge check and branching scenario. Each block type is built once, works with keyboard and screen reader, and has all its texts in EN/DE/FR. |
 | **Accessibility** | Designed and tested for keyboard navigation, a skip link, visible focus, readable contrast and a table view for every chart, and on mobile. Not formally audited. |
 
@@ -54,6 +56,7 @@ js/i18n.js             interface strings in EN/DE/FR
 js/pathways.js         list of patent-system pathways
 js/content/epo.js      European pathway: lessons (as blocks), quiz, sources, tutor knowledge base, block gallery
 js/content/practice-epo.js  practice tasks for the European pathway (data only)
+js/content/evals-epo.js     saved test cases for the coach, tutor and guardrails
 js/demo-data.js        fictional sample data (insights, demo learners, users, log)
 js/state.js            browser storage, roles and access check, activity log
 js/blocks.js           lesson block components (text, callout, timeline, process, accordion,
@@ -132,6 +135,18 @@ Practice tasks are plain data in `js/content/practice-epo.js` (a `.js` file, not
 ```
 
 A right choice leads to `next`; a wrong one shows its feedback and lets the learner try again. Only the first try of each scene is scored, against the scene's `rubric` (portal scenes use the step's `rubric`). In the dialogue the characters address each other formally (German *Sie*, French *vous*), as they would at work.
+
+**Tests** live in `PRACTICE.tests`: `{id, path, task, roleplay, title, summary}`. A test reuses the form of `task` (without help texts or hints) and the question scenes of `roleplay` (one try, no feedback). Each criterion in `PRACTICE.rubric` has `fb: {good, mid, low}`, one sentence for 80 % or more right, 50 % or more, and below.
+
+**Saved test cases** live in `EVALS` (`js/content/evals-epo.js`):
+
+```js
+coach: [ {task: "epo-file", step: "fees", value: ["filing"], expect: "opt:search"} ],  // result code the coach must give
+tutor: [ {q: "When is my application published?", expect: ["basics", "a93"]} ],       // SRC keys the answer must cite; null = hand over
+guard: [ {msg: "The filing fee is EUR 135.", expect: ["fee amount"]} ]                // problems COACH_GUARD must find
+```
+
+Add a case whenever you fix a wrong hint or answer, then run them on `#instructor/evals`.
 
 Check types:
 

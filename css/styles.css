@@ -577,3 +577,26 @@ footer .card{padding:var(--s4) var(--s5);background:transparent}
 .rp-sum-list li{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--border)}
 .rp-sum-list b{font-weight:var(--fw-semi);white-space:nowrap}
 @media (max-width:640px){ .rp-msg,.rp-fb,.rp-note{max-width:100%} }
+
+/* ---------- practice: test mode and scorecard ---------- */
+.ts-intro ul{padding-left:var(--s5);margin:0 0 var(--s4)}
+.ts-intro li{margin:var(--s1) 0}
+.ts-part{margin-bottom:var(--s5)}
+.ts-q{border-top:1px solid var(--border);padding:var(--s4) 0 var(--s2)}
+.ts-q legend{display:flex;gap:var(--s2);align-items:flex-start;font-weight:var(--fw-semi);padding:var(--s4) 0 var(--s2)}
+.ts-q legend .rp-av{width:28px;height:28px;font-size:var(--fs-xs)}
+.ts-total{font-size:var(--fs-lg)}
+.ts-lv{display:inline-flex;align-items:center;gap:var(--s1);font-weight:var(--fw-semi);white-space:nowrap}
+.ts-lv.good{color:var(--success)} .ts-lv.mid{color:var(--warning)} .ts-lv.low{color:var(--danger)}
+.ts-rev-h{margin-top:var(--s5)}
+.ts-rev{padding-left:var(--s5)}
+.ts-rev li{margin:var(--s2) 0}
+.ts-rev li b{display:block;font-weight:var(--fw-semi)}
+.ts-card .rwrap{margin-top:var(--s3)}
+
+/* ---------- instructor: saved test cases ---------- */
+.ev-note{background:var(--primary-bg);border:1px solid #C9D6DE}
+.ev-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap;margin:var(--s4) 0}
+.ev-h{margin-top:var(--s5)}
+.ev-st{display:inline-flex;align-items:center;gap:var(--s1);font-weight:var(--fw-semi);white-space:nowrap}
+.ev-st.ok{color:var(--success)} .ev-st.bad{color:var(--danger)}

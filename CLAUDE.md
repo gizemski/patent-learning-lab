@@ -23,8 +23,9 @@ Guidance for working on **Patent Learning Lab**, a multilingual (English, German
 | `js/content/epo.js` | European pathway: `COURSE_TITLE`, `LESSONS` (each a list of blocks), `SCENARIO`, `QUIZ`, `SRC`, `KB`, and `GALLERY` (one example per block type). One file per pathway with content (`js/content/<id>.js`) |
 | `js/content/practice-epo.js` | `PRACTICE`: the fictional Practice Filing Portal and the practice tasks of the European pathway (steps, checks, hints). Data only. See *Practice tasks* below |
 | `js/demo-data.js` | Fictional sample data: `DATA` (insights), `PERSONAS`, `DEMO_LEARNERS`, `DEMO_USERS`, `DEMO_LOG_SEED` |
-| `js/state.js` | Learner state `S`, roles (`ROLES`, `PAGES`, `ROLE_HOME`, `canView()`), demo state `D`, `logEv()`, `pathAvail()`, `pathReady()`, practice results `PS` (`noteMistake()`, `markWalkDone()`, `resetPS()`) |
+| `js/state.js` | Learner state `S`, roles (`ROLES`, `PAGES`, `ROLE_HOME`, `canView()`), demo state `D`, `logEv()`, `pathAvail()`, `pathReady()`, practice results `PS` (`noteMistake()`, `markWalkDone()`, `markRoleDone()`, `saveTestResult()`, `resetPS()`) |
 | `js/blocks.js` | Lesson block components: `BLOCKS` (one entry per block type), `renderBlocks()`, `bindBlocks()`. See *Lesson blocks* below |
+| `js/content/evals-epo.js` | `EVALS`: saved test cases for the coach, the tutor and `COACH_GUARD`, run on `#instructor/evals` |
 | `js/coach.js` | Coach adapter: `ScriptedCoach` (rule-based, reads checks and hints from the data), `LlmCoachStub` (not connected), and `COACH`, the one the views use |
 | `js/views/learner.js` | `home`, `myCourses` (with `completion()` and `myProgress`), `prepView`, `course`, quiz, certificate, `tutor`, `about` |
 | `js/views/instructor.js` | Chart and table helpers (`chartCard`, `rtable`, `subnav`, `dashHead`), the `instructor` dashboard and the block gallery (`gallerySection`) |
@@ -34,7 +35,7 @@ Guidance for working on **Patent Learning Lab**, a multilingual (English, German
 
 Helpers: `T()`, `P()` and `R()` return the current language object of `UI`, `PX` and `RX`; `L(obj)` picks the current language from an `{en,de,fr}` object; `esc()` escapes HTML.
 
-Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#practice` (practice hub), `#practice/walk/<taskId>` (guided walkthrough), `#practice/role/<roleplayId>` (role-play), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]|blocks]`, `#admin[/pathways|users|log]`.
+Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#practice` (practice hub), `#practice/walk/<taskId>` (guided walkthrough), `#practice/role/<roleplayId>` (role-play), `#practice/test/<testId>` (test mode and scorecard), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]|blocks|evals]`, `#admin[/pathways|users|log]`.
 
 ## Rules
 
@@ -191,6 +192,8 @@ Practice tasks live in `PRACTICE` (`js/content/practice-epo.js`, one file per pa
 - **Coach panel.** It floats over the page (a reserved right-hand column from 900 px, a bottom sheet on phones) and comes first in the DOM, so keyboard users reach it first. The current field has a *Back to the coach* button that appears on focus. Feedback is stored as data (kind, step, code) and worded at render time, so it follows language switches. Announcements go through the page's `#announce` live region.
 - **State.** What the learner types is kept in memory for the visit (`PR_FORM`); only completion and mistake counts are saved, under `patent-learning-lab-practice-v1`, with a reset button on the practice hub. An empty field is not counted as a mistake.
 - Hints are short and specific (what is wrong and where to look), never just "wrong".
+- **Tests** (`PRACTICE.tests`) reuse a task's form and a role-play's questions without help, hints or feedback. Scores use `PRACTICE.rubric`; every criterion needs `fb.good`, `fb.mid` and `fb.low` in all three languages. Saved results keep only ids and result codes, never typed text.
+- **Test cases** (`EVALS`): when you fix a wrong hint, tutor answer or guardrail, add a case for it. All cases must pass on `#instructor/evals` before you finish a change. The page shows live results, not sample data, and says so.
 - **Role-plays** (`PRACTICE.roleplays`): the character is invented, named like a placeholder and labelled *fictional*. Wrong replies must teach something (never promise outcomes or dates, never guess fee amounts). Facts in replies or feedback carry `src`. Inside the dialogue the characters use the formal address (German *Sie*, French *vous*); everything that speaks to the learner keeps German *du*.
 
 ## Adding a new patent-system pathway
@@ -205,4 +208,5 @@ Pathways share one structure: lessons, quiz, tutor knowledge base, sources and a
 - [ ] Keyboard, focus, contrast, chart table views and mobile layout still work (including the lesson blocks in the block gallery)
 - [ ] Sample data and demo people labelled as such
 - [ ] Role access still correct: learners cannot open instructor or admin pages, and the demo-mode label is visible
+- [ ] All saved test cases pass on `#instructor/evals`
 - [ ] Opens directly in a browser with no build step; no console errors

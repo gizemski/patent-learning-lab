@@ -14,6 +14,9 @@ const prTask=id=>PRACTICE.tasks.find(t=>t.id===id);
 const prTasks=()=>PRACTICE.tasks.filter(t=>t.path===S.path);
 const prRp=id=>(PRACTICE.roleplays||[]).find(r=>r.id===id);
 const prRps=()=>(PRACTICE.roleplays||[]).filter(r=>r.path===S.path);
+const prTest=id=>(PRACTICE.tests||[]).find(t=>t.id===id);
+const prTests=()=>(PRACTICE.tests||[]).filter(t=>t.path===S.path);
+const TS={};       // testId -> {phase:"intro"|"run"|"done", t0, answers, armed, res} for this visit
 const RP={};       // roleplayId -> {scene, log, first, t0, secs} for this visit (log entries refer to data, so they follow language switches)
 const prEmpty=st=>st.kind==="checks"?[]:st.kind==="confirm"?false:"";
 const prVal=(task,st)=>{const f=PR_FORM[task.id]||(PR_FORM[task.id]={}); return st.id in f?f[st.id]:prEmpty(st);};
@@ -25,6 +28,8 @@ function practice(){
   if(task&&task.path===S.path) return practiceWalk(task);
   const rp=view.sub==="role"&&prRp(view.task);
   if(rp&&rp.path===S.path) return practiceRole(rp);
+  const ts=view.sub==="test"&&prTest(view.task);
+  if(ts&&ts.path===S.path) return practiceTest(ts);
   practiceHub();
 }
 
@@ -41,20 +46,25 @@ function practiceHub(){
       return `<section class="card pad pr-task" aria-labelledby="prr-${r.id}">
         <div class="mc-top"><span class="eyebrow">${x.rpEy}</span><span class="badge ${done?"ok":""}">${done?ic("check"):""}${done?x.done:x.notDone}</span></div>
         <h2 id="prr-${r.id}" class="sec-h">${esc(L(r.title))}</h2><p class="muted">${esc(L(r.summary))}</p>
-        <a class="btn" href="#practice/role/${r.id}">${done?x.rpAgain:x.rpStart}</a></section>`;}).join("")}</div>
+        <a class="btn" href="#practice/role/${r.id}">${done?x.rpAgain:x.rpStart}</a></section>`;}).join("")}
+      ${prTests().map(t=>{const all=PS.tests[t.id]||[], last=all[all.length-1], tot=last?tsTotal(last):null;
+      return `<section class="card pad pr-task" aria-labelledby="prx-${t.id}">
+        <div class="mc-top"><span class="eyebrow">${x.tsEy}</span><span class="badge ${last?"ok":""}">${last?ic("check")+x.tsLast(tot[0],tot[1]):x.notDone}</span></div>
+        <h2 id="prx-${t.id}" class="sec-h">${esc(L(t.title))}</h2><p class="muted">${esc(L(t.summary))}</p>
+        <a class="btn" href="#practice/test/${t.id}">${last?x.tsAgain:x.tsStart}</a></section>`;}).join("")}</div>
     <div class="myprog-foot pr-foot"><span class="small muted">${x.store}</span><button class="btn quiet" id="pr-reset">${x.reset}</button></div>`;
   const r=document.getElementById("pr-reset"); let armed=false;
   r.addEventListener("click",()=>{ if(!armed){armed=true;r.textContent=x.resetConfirm;return;}
-    resetPS(); Object.keys(PR_FORM).forEach(k=>delete PR_FORM[k]); Object.keys(PR_RES).forEach(k=>delete PR_RES[k]); Object.keys(PR_SUB).forEach(k=>delete PR_SUB[k]); Object.keys(PR_COACH).forEach(k=>delete PR_COACH[k]); Object.keys(PR_PAST).forEach(k=>delete PR_PAST[k]); Object.keys(RP).forEach(k=>delete RP[k]);
+    resetPS(); Object.keys(PR_FORM).forEach(k=>delete PR_FORM[k]); Object.keys(PR_RES).forEach(k=>delete PR_RES[k]); Object.keys(PR_SUB).forEach(k=>delete PR_SUB[k]); Object.keys(PR_COACH).forEach(k=>delete PR_COACH[k]); Object.keys(PR_PAST).forEach(k=>delete PR_PAST[k]); Object.keys(RP).forEach(k=>delete RP[k]); Object.keys(TS).forEach(k=>delete TS[k]);
     render(); announce(x.resetDone); const b=document.getElementById("pr-reset"); if(b) b.focus(); });
 }
 
 /* ---------- one field of the portal ---------- */
-function prField(task,st,i,inRole){   // inRole: shown inside a role-play (no coach links)
+function prField(task,st,i,mode){   // mode: undefined (walkthrough), "role" (no coach links) or "test" (no help, hints or sources)
   const x=T().pr, id=prFid(st), v=prVal(task,st), res=(PR_RES[task.id]||{})[st.id];
   const bad=res&&!res.ok, inv=bad?' aria-invalid="true"':"";
   const src=srcList(st.src);
-  const help=st.help||src.length?`<p class="pf-help small muted" id="${id}-help">${st.help?esc(L(st.help)):""}${src.length?` <span class="pf-src">${x.src} ${srcLinks(src)}</span>`:""}</p>`:"";
+  const help=mode!=="test"&&(st.help||src.length)?`<p class="pf-help small muted" id="${id}-help">${st.help?esc(L(st.help)):""}${src.length?` <span class="pf-src">${x.src} ${srcLinks(src)}</span>`:""}</p>`:"";
   const desc=`${help?id+"-help ":""}${id}-msg`;
   const msg=`<p class="pf-msg" id="${id}-msg">${bad?`${ic("alert")}<span>${esc(COACH.message(st,res.code,S.lang))}</span>`:""}</p>`;
   const num=`<span class="pf-num">${i+1}</span>`;
@@ -75,7 +85,7 @@ function prField(task,st,i,inRole){   // inRole: shown inside a role-play (no co
     case "confirm": ctl=`<span class="pf-label" aria-hidden="true">${num}</span>
       <label class="pf-opt"><input type="checkbox" id="${id}" data-pf="${st.id}" ${v?"checked":""} aria-describedby="${desc}"${inv}><span>${esc(L(st.label))}</span></label>`; break;
   }
-  const co=inRole?{}:PR_COACH[task.id]||{}, cur=task.steps[co.cur]&&task.steps[co.cur].id===st.id, spot=co.spot===st.id;
+  const inRole=!!mode, co=inRole?{}:PR_COACH[task.id]||{}, cur=task.steps[co.cur]&&task.steps[co.cur].id===st.id, spot=co.spot===st.id;
   /* "Here" tag for "Show me where" (text, not only a colour); "Back to coach" for keyboard users, current step only */
   const tag=spot?`<span class="pf-here">${ic("chevron")}${x.here}</span>`:"";
   const back=cur&&!PR_SUB[task.id]?`<button type="button" class="pf-back" data-backcoach="1">${x.backCoach}</button>`:"";
@@ -290,7 +300,7 @@ function practiceRole(rp){
   if(sc.kind==="portal"){ const task=rpTask(rp), step=rpStep(rp,sc), idx=task.steps.indexOf(step);
     act=`<div class="rp-task"><p id="rp-task-p" tabindex="-1"><b>${x.rpTaskLbl}</b> ${esc(L(sc.text))}</p>
       <div class="portal"><div class="portal-bar"><h2>${esc(L(PRACTICE.portal.name))}</h2><span class="sample">${esc(L(PRACTICE.portal.tag))}</span></div>
-      <form class="portal-body" id="rp-pf" novalidate>${prField(task,step,idx,true)}<div class="pr-actions"><button type="submit" class="btn">${x.checkStep}</button></div></form></div></div>`; }
+      <form class="portal-body" id="rp-pf" novalidate>${prField(task,step,idx,"role")}<div class="pr-actions"><button type="submit" class="btn">${x.checkStep}</button></div></form></div></div>`; }
   if(sc.kind==="end") act=rpSummary(rp);
   app.innerHTML=`<div class="page-head"><a class="small" href="#practice">${x.back}</a>
       <div class="eyebrow" style="margin-top:var(--s3)">${x.rpEy}</div><h1>${esc(L(rp.title))}</h1><p class="muted">${esc(L(rp.summary))}</p></div>
@@ -335,4 +345,97 @@ function bindRole(rp){
   }
   const rs=document.getElementById("rp-restart");
   if(rs) rs.addEventListener("click",()=>{delete RP[rp.id]; render(); focusHeading();});
+}
+
+/* =========================================================
+   Test mode: the walkthrough form and the role-play questions, without coaching.
+   Scored against PRACTICE.rubric; the scorecard gives one sentence per criterion.
+   ========================================================= */
+const tsTask=t=>{const k=prTask(t.task); return {...k,id:"test:"+k.id};};   // own form values, separate from the walkthrough
+const tsRp=t=>prRp(t.roleplay);
+/* the role-play's question scenes, in the order the conversation visits them */
+function tsScenes(t){const rp=tsRp(t), out=[]; let id=rp.start, guard=0;
+  while(id&&rp.scenes[id]&&guard++<50){ if(rp.scenes[id].kind==="talk") out.push(id); id=rp.scenes[id].next; } return out;}
+const tsTotal=res=>[res.items.filter(i=>i.ok).length,res.items.length];   // each field or question counts once
+const tsLevel=(k,n)=>k/n>=.8?"good":k/n>=.5?"mid":"low";
+
+function tsScore(t){
+  const task=tsTask(t), rp=tsRp(t), st=TS[t.id], lg=S.lang, items=[];
+  task.steps.forEach(s=>{const r=COACH.evaluate(s,prVal(task,s),lg); items.push({id:s.id,ok:r.ok,code:r.code,crit:[s.rubric]});});
+  tsScenes(t).forEach(id=>{const c=st.answers[id], ch=c==null?null:rp.scenes[id].choices[c];
+    items.push({id,ok:!!(ch&&ch.ok),code:c==null?"none":"choice:"+c,crit:rp.scenes[id].rubric||[]});});
+  const crit={}; PRACTICE.rubric.forEach(r=>{const its=items.filter(i=>i.crit.includes(r.id)); if(its.length) crit[r.id]=[its.filter(i=>i.ok).length,its.length];});
+  return {ts:Date.now(),secs:Math.round((Date.now()-st.t0)/1000),crit,items:items.map(({id,ok,code})=>({id,ok,code}))};
+}
+
+function tsScorecard(t,res){
+  const x=T().pr, task=tsTask(t), rp=tsRp(t), tot=tsTotal(res), lg=S.lang;
+  const rows=PRACTICE.rubric.filter(r=>res.crit[r.id]).map(r=>{const [k,n]=res.crit[r.id], lv=tsLevel(k,n);
+    return [esc(L(r.t)),`<span class="ts-lv ${lv}">${lv==="good"?ic("check"):lv==="low"?ic("alert"):ic("turn")}${x.sumLine(k,n)}</span>`,esc(L(r.fb[lv]))];});
+  /* what to review: every item that was not right, with the hint or the feedback and the right answer */
+  const wrong=res.items.filter(i=>!i.ok).map(i=>{
+    const step=task.steps.find(s=>s.id===i.id);
+    if(step) return `<li><b>${esc(L(step.label))}</b><span>${esc(COACH.message(step,i.code,lg))}</span></li>`;
+    const sc=rp.scenes[i.id], right=sc.choices.find(c=>c.ok), mine=i.code.startsWith("choice:")?sc.choices[+i.code.slice(7)]:null;
+    return `<li><b>${esc(rp.character.name)}: ${esc(L(sc.text))}</b><span>${mine?esc(L(mine.fb))+" ":x.tsNoAnswer+" "}${x.tsRight} ${esc(L(right.t))}</span></li>`;});
+  return `<section class="ts-card" id="ts-card" tabindex="-1" aria-labelledby="ts-card-h">
+    <h2 id="ts-card-h" class="sec-h">${x.tsCardH}</h2>
+    <p class="ts-total"><b>${x.tsTotal(tot[0],tot[1])}</b> · ${x.time(Math.floor(res.secs/60),res.secs%60)}</p>
+    ${rtable(x.tsCap,[x.tsCrit,x.tsScore,x.tsFb],rows)}
+    ${wrong.length?`<h3 class="ts-rev-h">${x.tsReview}</h3><ul class="ts-rev">${wrong.join("")}</ul>`:`<p>${x.tsAllRight}</p>`}
+    <p class="small muted">${x.store}</p>
+    <div class="pr-actions"><button class="btn ghost" id="ts-again">${x.tsAgain}</button><a class="btn quiet" href="#practice">${x.back}</a></div></section>`;
+}
+
+function practiceTest(t){
+  const x=T().pr, st=TS[t.id]||(TS[t.id]={phase:"intro",t0:null,answers:{},armed:false,res:null});
+  const task=tsTask(t), rp=tsRp(t), ch=rp.character;
+  let body;
+  if(st.phase==="intro") body=`<section class="card pad ts-intro"><h2 class="sec-h">${x.tsIntroH}</h2><ul>${x.tsRules.map(r=>`<li>${r}</li>`).join("")}</ul>
+      <button class="btn" id="ts-start">${x.tsBegin}</button></section>`;
+  else if(st.phase==="done") body=`<div class="card pad">${tsScorecard(t,st.res)}</div>`;
+  else body=`<form id="ts-form" novalidate>
+      <section class="ts-part" aria-labelledby="ts-p1"><h2 id="ts-p1" class="sec-h">${x.tsPart1}</h2>
+        <div class="pr-grid">
+          <section class="card pad pr-case" aria-labelledby="case-h"><h3 id="case-h" class="sec-h">${x.caseH} <span class="sample">${x.fictional}</span></h3>
+            <dl>${prTask(t.task).caseFile.map(c=>`<dt>${esc(L(c.k))}</dt><dd>${esc(L(c.v))}</dd>`).join("")}</dl></section>
+          <section class="portal" aria-labelledby="portal-h"><div class="portal-bar"><h3 id="portal-h">${esc(L(PRACTICE.portal.name))}</h3><span class="sample">${esc(L(PRACTICE.portal.tag))}</span></div>
+            <div class="portal-body">${task.steps.map((s,i)=>prField(task,s,i,"test")).join("")}</div></section>
+        </div></section>
+      <section class="ts-part card pad" aria-labelledby="ts-p2"><h2 id="ts-p2" class="sec-h">${x.tsPart2}</h2>
+        <p class="small muted">${esc(L(rp.you))} ${esc(ch.name)}: ${esc(L(ch.role))}</p>
+        ${tsScenes(t).map((id,n)=>{const sc=rp.scenes[id];
+          return `<fieldset class="ts-q"><legend><span class="rp-av" aria-hidden="true">${esc(ch.initials)}</span><span>${n+1}. ${esc(ch.name)}: ${esc(L(sc.text))}</span></legend>
+            ${sc.choices.map((c,i)=>`<label class="pf-opt"><input type="radio" name="tq-${id}" value="${i}" ${st.answers[id]===i?"checked":""}><span>${esc(L(c.t))}</span></label>`).join("")}</fieldset>`;}).join("")}
+      </section>
+      <p class="msgbox warn" id="ts-warn" ${st.armed?"":"hidden"} role="status">${st.armed?x.tsOpen(st.armed):""}</p>
+      <div class="pr-actions"><button type="submit" class="btn" id="ts-finish">${st.armed?x.tsFinishAnyway:x.tsFinish}</button></div></form>`;
+  app.innerHTML=`<div class="page-head"><a class="small" href="#practice">${x.back}</a>
+      <div class="eyebrow" style="margin-top:var(--s3)">${x.tsEy}</div><h1>${esc(L(t.title))}</h1><p class="muted">${esc(L(t.summary))}</p></div>${body}`;
+  bindTest(t);
+}
+
+function bindTest(t){
+  const x=T().pr, st=TS[t.id], task=tsTask(t), f=document.getElementById("ts-form");
+  const b=document.getElementById("ts-start");
+  if(b) b.addEventListener("click",()=>{st.phase="run"; st.t0=Date.now(); render(); const h=document.getElementById("ts-p1"); if(h){h.tabIndex=-1; h.focus();} announce(x.tsStarted);});
+  const ag=document.getElementById("ts-again");
+  if(ag) ag.addEventListener("click",()=>{delete PR_FORM[task.id]; delete TS[t.id]; render(); focusHeading();});
+  if(!f) return;
+  const upd=e=>{const el=e.target;
+    if(el.name&&el.name.startsWith("tq-")){ st.answers[el.name.slice(3)]=+el.value; }
+    const sid=el.dataset&&el.dataset.pf; if(sid){ const s=task.steps.find(q=>q.id===sid), v=PR_FORM[task.id]||(PR_FORM[task.id]={});
+      if(s.kind==="checks") v[sid]=[...f.querySelectorAll(`input[data-pf="${sid}"]:checked`)].map(n=>n.value);
+      else if(s.kind==="confirm") v[sid]=el.checked; else v[sid]=el.value; }
+    if(st.armed){ st.armed=false; const w=document.getElementById("ts-warn"); w.hidden=true; document.getElementById("ts-finish").textContent=x.tsFinish; }};
+  f.addEventListener("input",upd); f.addEventListener("change",upd);
+  f.addEventListener("submit",e=>{e.preventDefault();
+    /* first press with empty fields or unanswered questions: say how many, finish on the second press */
+    const open=task.steps.filter(s=>checkStep(s,prVal(task,s),S.lang).code==="empty").length+tsScenes(t).filter(id=>st.answers[id]==null).length;
+    if(open&&!st.armed){ st.armed=open; const w=document.getElementById("ts-warn"); w.textContent=x.tsOpen(open); w.hidden=false;
+      document.getElementById("ts-finish").textContent=x.tsFinishAnyway; return; }
+    const res=tsScore(t); st.res=res; st.phase="done";
+    res.items.filter(i=>!i.ok&&i.code!=="empty"&&i.code!=="none").forEach(i=>noteMistake(t.id,i.id,i.code));
+    saveTestResult(t.id,res); render(); const c=document.getElementById("ts-card"); if(c) c.focus();
+    const tot=tsTotal(res); announce(x.tsTotal(tot[0],tot[1])); });
 }

@@ -52,11 +52,27 @@ const PRACTICE = {
 
   /* Scorecard criteria. Steps, role-play scenes and (from increment 4) test mode refer to these ids. */
   rubric:[
-    {id:"procedure",t:{en:"Correct procedural step",de:"Richtiger Verfahrensschritt",fr:"Bonne étape de procédure"}},
-    {id:"deadline",t:{en:"Deadline identified",de:"Frist erkannt",fr:"Délai identifié"}},
-    {id:"fees",t:{en:"Fees explained",de:"Gebühren erklärt",fr:"Taxes expliquées"}},
-    {id:"comm",t:{en:"Clear communication",de:"Klare Kommunikation",fr:"Communication claire"}},
-    {id:"complete",t:{en:"Checked completeness",de:"Vollständigkeit geprüft",fr:"Exhaustivité vérifiée"}}
+    /* fb: one sentence of scorecard feedback per level: good (80 % or more right), mid (50 % or more), low */
+    {id:"procedure",t:{en:"Correct procedural step",de:"Richtiger Verfahrensschritt",fr:"Bonne étape de procédure"},
+     fb:{good:{en:"You chose the right procedural steps.",de:"Du hast die richtigen Verfahrensschritte gewählt.",fr:"Vous avez choisi les bonnes étapes de procédure."},
+         mid:{en:"Some steps were right. Review the order of the procedure in lessons 1 to 4.",de:"Einige Schritte waren richtig. Wiederhole die Reihenfolge des Verfahrens in den Lektionen 1 bis 4.",fr:"Certaines étapes étaient justes. Revoyez l'ordre de la procédure dans les leçons 1 à 4."},
+         low:{en:"Review the stages of the procedure in the course, then try again.",de:"Wiederhole die Stationen des Verfahrens im Kurs und versuche es dann noch einmal.",fr:"Revoyez les étapes de la procédure dans le cours, puis réessayez."}}},
+    {id:"deadline",t:{en:"Deadline identified",de:"Frist erkannt",fr:"Délai identifié"},
+     fb:{good:{en:"You identified the deadline and what starts it.",de:"Du hast die Frist erkannt und weißt, wann sie beginnt.",fr:"Vous avez identifié le délai et ce qui le fait courir."},
+         mid:{en:"Part of the deadline was right. Check when the six months start.",de:"Die Frist war teilweise richtig. Prüfe, wann die sechs Monate beginnen.",fr:"Le délai était en partie juste. Vérifiez quand les six mois commencent."},
+         low:{en:"Review when the request for examination is due (lesson 4).",de:"Wiederhole, bis wann der Prüfungsantrag fällig ist (Lektion 4).",fr:"Revoyez à quelle date la requête en examen doit être présentée (leçon 4)."}}},
+    {id:"fees",t:{en:"Fees explained",de:"Gebühren erklärt",fr:"Taxes expliquées"},
+     fb:{good:{en:"You named the right fees and gave no amounts.",de:"Du hast die richtigen Gebühren genannt und keine Beträge geraten.",fr:"Vous avez cité les bonnes taxes sans donner de montants."},
+         mid:{en:"Some fee answers were right. Check which fees Art. 78(2) EPC names.",de:"Einige Antworten zu Gebühren waren richtig. Prüfe, welche Gebühren Art. 78 (2) EPÜ nennt.",fr:"Certaines réponses sur les taxes étaient justes. Vérifiez quelles taxes prévoit l'article 78(2) CBE."},
+         low:{en:"Review which fees belong to the application and which come later.",de:"Wiederhole, welche Gebühren zur Anmeldung gehören und welche später kommen.",fr:"Revoyez quelles taxes relèvent de la demande et lesquelles viennent plus tard."}}},
+    {id:"comm",t:{en:"Clear communication",de:"Klare Kommunikation",fr:"Communication claire"},
+     fb:{good:{en:"Your replies were clear, polite and honest.",de:"Deine Antworten waren klar, höflich und ehrlich.",fr:"Vos réponses étaient claires, polies et honnêtes."},
+         mid:{en:"Mostly clear. Avoid promises and replies that are too short.",de:"Meist klar. Vermeide Versprechen und zu knappe Antworten.",fr:"Plutôt clair. Évitez les promesses et les réponses trop brèves."},
+         low:{en:"Answer every question, stay friendly and never promise an outcome.",de:"Beantworte jede Frage, bleib freundlich und versprich nie ein Ergebnis.",fr:"Répondez à chaque question, restez aimable et ne promettez jamais de résultat."}}},
+    {id:"complete",t:{en:"Checked completeness",de:"Vollständigkeit geprüft",fr:"Exhaustivité vérifiée"},
+     fb:{good:{en:"You filled in the application carefully and completely.",de:"Du hast die Anmeldung sorgfältig und vollständig ausgefüllt.",fr:"Vous avez rempli la demande avec soin et entièrement."},
+         mid:{en:"Some parts were missing or wrong. Compare each field with the case file.",de:"Einige Teile fehlten oder waren falsch. Vergleiche jedes Feld mit der Fallakte.",fr:"Certaines parties manquaient ou étaient fausses. Comparez chaque champ avec le dossier."},
+         low:{en:"Compare every field with the case file before you finish.",de:"Vergleiche jedes Feld mit der Fallakte, bevor du abschließt.",fr:"Comparez chaque champ avec le dossier avant de terminer."}}}
   ],
 
   tasks:[{
@@ -306,5 +322,19 @@ const PRACTICE = {
       bye:{kind:"end",
         text:{en:"Thank you, that was really clear! Now I know what to tell our investors.",de:"Danke, das war wirklich klar! Jetzt weiß ich, was ich unseren Investoren sage.",fr:"Merci, c'était vraiment clair ! Je sais maintenant quoi dire à nos investisseurs."}}
     }
+  }],
+
+  /* Test mode: the same tasks without coaching. The learner fills in the portal form of `task`
+     (no help texts, no hints) and answers the questions of `roleplay` (one try, no feedback).
+     The scorecard uses PRACTICE.rubric. */
+  tests:[{
+    id:"test-epo",
+    path:"epo",
+    task:"epo-file",
+    roleplay:"rp-next-steps",
+    title:{en:"Test: prepare the application and advise the inventor",de:"Test: Anmeldung vorbereiten und die Erfinderin beraten",fr:"Test : préparer la demande et conseiller l'inventrice"},
+    summary:{en:"The walkthrough and the role-play, on your own: no coach, no hints. You get a scorecard at the end.",
+             de:"Die geführte Übung und das Rollenspiel, ganz allein: kein Coach, keine Hinweise. Am Ende bekommst du eine Auswertung.",
+             fr:"L'exercice guidé et le jeu de rôle, seul : ni coach ni indications. Vous obtenez une grille d'évaluation à la fin."}
   }]
 };

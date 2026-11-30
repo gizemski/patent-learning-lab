@@ -32,14 +32,43 @@ function rtable(cap,heads,rows){
 }
 
 /* ---------- instructor dashboard ---------- */
-const INSTR_SUBS=["insights","learners","preview","blocks"];
+const INSTR_SUBS=["insights","learners","preview","blocks","evals"];
 function instructor(){
   const x=R(), sub=INSTR_SUBS.includes(view.sub)?view.sub:"insights";
-  const nav=subnav(x.sections,"instructor",[["insights",x.subIns],["learners",x.subLrn],["preview",x.subPrev],["blocks",x.subBlk]],sub);
+  const nav=subnav(x.sections,"instructor",[["insights",x.subIns],["learners",x.subLrn],["preview",x.subPrev],["blocks",x.subBlk],["evals",x.subEval]],sub);
   const course=PATHWAYS.find(p=>p.content);
   app.innerHTML=dashHead(x.dashEy,L(course.name),x.dashP,nav)+
-    `<div class="dash-body">${({insights:insightsSection,learners:learnersSection,preview:previewSection,blocks:gallerySection})[sub]()}</div>`;
+    `<div class="dash-body">${({insights:insightsSection,learners:learnersSection,preview:previewSection,blocks:gallerySection,evals:evalsSection})[sub]()}</div>`;
   bindBlocks(app);
+  const er=document.getElementById("eval-run");
+  if(er) er.addEventListener("click",()=>{ render(); const b=document.getElementById("eval-run"); if(b) b.focus(); announce(evalSummaryText()); });
+}
+
+/* ---------- saved test cases (EVALS), run live in this browser ---------- */
+const srcKeys=list=>(list||[]).map(o=>Object.keys(SRC).find(k=>SRC[k]===o)).filter(Boolean);
+const sameSet=(a,b)=>a.length===b.length&&a.every(v=>b.includes(v));
+function runEvals(){
+  const out={coach:[],tutor:[],guard:[]}, keepLang=S.lang;
+  EVALS.coach.forEach(e=>{const task=PRACTICE.tasks.find(t=>t.id===e.task), step=task&&task.steps.find(s=>s.id===e.step);
+    const got=step?COACH.evaluate(step,e.value,e.lg||"en").code:"missing step";
+    out.coach.push({name:`${e.step} = ${JSON.stringify(e.value)}${e.lg?` (${e.lg})`:""}`,exp:e.expect,got,ok:got===e.expect});});
+  /* the tutor answers in the current language; only the cited sources are compared */
+  EVALS.tutor.forEach(e=>{const a=answer(e.q), got=a.src?srcKeys(a.src):null, exp=e.expect==null?null:[].concat(e.expect);
+    out.tutor.push({name:e.q,exp:exp?exp.join(", "):"–",got:got?got.join(", "):"–",ok:exp?!!got&&sameSet(exp,got):got===null});});
+  EVALS.guard.forEach(e=>{const got=COACH_GUARD.check({ok:false,code:"wrong",msg:e.msg});
+    out.guard.push({name:e.msg,exp:e.expect.join(", ")||"–",got:got.join(", ")||"–",ok:sameSet(e.expect,got)});});
+  S.lang=keepLang; return out;
+}
+function evalSummaryText(){const r=runEvals(), all=[...r.coach,...r.tutor,...r.guard]; return R().evalSum(all.filter(e=>e.ok).length,all.length);}
+function evalsSection(){
+  const x=R(), r=runEvals();
+  const status=ok=>`<span class="ev-st ${ok?"ok":"bad"}">${ok?ic("check"):ic("x")}${ok?x.evalPass:x.evalFail}</span>`;
+  const tbl=g=>rtable(x.evalCap(x.evalGroups[g]),x.evalCols,r[g].map(e=>[esc(e.name),esc(e.exp),esc(e.got),status(e.ok)]));
+  return `<h2 class="sr-only">${x.subEval}</h2>
+    <p class="muted" style="max-width:76ch">${x.evalP}</p>
+    <p class="msgbox ev-note">${x.evalLive}</p>
+    <div class="ev-head"><b>${evalSummaryText()}</b><button class="btn ghost" id="eval-run">${x.evalRun}</button></div>
+    ${["coach","tutor","guard"].map(g=>`<h3 class="ev-h">${x.evalGroups[g]}</h3>${tbl(g)}`).join("")}`;
 }
 
 function insightsSection(){
