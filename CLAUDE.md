@@ -29,12 +29,12 @@ Guidance for working on **Patent Learning Lab**, a multilingual (English, German
 | `js/views/learner.js` | `home`, `myCourses` (with `completion()` and `myProgress`), `prepView`, `course`, quiz, certificate, `tutor`, `about` |
 | `js/views/instructor.js` | Chart and table helpers (`chartCard`, `rtable`, `subnav`, `dashHead`), the `instructor` dashboard and the block gallery (`gallerySection`) |
 | `js/views/admin.js` | `admin` area: pathways, users and roles, activity log |
-| `js/views/practice.js` | `practice`: practice hub and guided walkthrough in the Practice Filing Portal |
+| `js/views/practice.js` | `practice`: practice hub, guided walkthrough with the coach panel, and role-plays |
 | `js/app.js` | `shell()`, `render()`, `route()` with the access check, event handling |
 
 Helpers: `T()`, `P()` and `R()` return the current language object of `UI`, `PX` and `RX`; `L(obj)` picks the current language from an `{en,de,fr}` object; `esc()` escapes HTML.
 
-Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#practice` (practice hub), `#practice/walk/<taskId>` (guided walkthrough), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]|blocks]`, `#admin[/pathways|users|log]`.
+Routes are hashes: `#home`, `#course` (*My courses*: the selected course, its completion and the learner's own progress), `#course/<1–n>|quiz|cert` (a lesson, the quiz, the certificate), `#practice` (practice hub), `#practice/walk/<taskId>` (guided walkthrough), `#practice/role/<roleplayId>` (role-play), `#tutor`, `#about`, `#instructor[/insights|learners|preview[/<lesson>|quiz]|blocks]`, `#admin[/pathways|users|log]`.
 
 ## Rules
 
@@ -187,9 +187,11 @@ Practice tasks live in `PRACTICE` (`js/content/practice-epo.js`, one file per pa
 
 - **Fictional and neutral.** The Practice Filing Portal is a plain training form. It must not copy the look, names, logos, field layout or workflow of any real patent office's system. Companies and people are obviously invented and labelled *fictional*.
 - **Facts.** A step that states a procedural fact has `src` (SRC keys) and `verify:true`. Rule 1 applies in full: check the fact before adding it. Never give fee amounts; name fee types only and point to the current official fee schedule.
-- **Coach.** Views call only the adapter (`COACH.instruction()`, `COACH.evaluate()`), never the checks directly. A language-model coach must go through a backend you control: never put API keys or secrets in front-end code.
+- **Coach.** Views call only the adapter (`COACH.instruction()`, `COACH.message()`, `COACH.evaluate()`), never the checks directly. A language-model coach must go through a backend you control: never put API keys or secrets in front-end code. Every AI reply must pass `COACH_GUARD`; add a check there when you add a checkable rule to `PRACTICE.coach.rules`.
+- **Coach panel.** It floats over the page (a reserved right-hand column from 900 px, a bottom sheet on phones) and comes first in the DOM, so keyboard users reach it first. The current field has a *Back to the coach* button that appears on focus. Feedback is stored as data (kind, step, code) and worded at render time, so it follows language switches. Announcements go through the page's `#announce` live region.
 - **State.** What the learner types is kept in memory for the visit (`PR_FORM`); only completion and mistake counts are saved, under `patent-learning-lab-practice-v1`, with a reset button on the practice hub. An empty field is not counted as a mistake.
 - Hints are short and specific (what is wrong and where to look), never just "wrong".
+- **Role-plays** (`PRACTICE.roleplays`): the character is invented, named like a placeholder and labelled *fictional*. Wrong replies must teach something (never promise outcomes or dates, never guess fee amounts). Facts in replies or feedback carry `src`. Inside the dialogue the characters use the formal address (German *Sie*, French *vous*); everything that speaks to the learner keeps German *du*.
 
 ## Adding a new patent-system pathway
 

@@ -25,7 +25,8 @@ Learners choose a patent system and work through a short micro-course, practise 
 | **Instructor dashboard** | Course insights (completion, drop-off per lesson, difficulty per quiz question, learner regions) with each finding linked to a content change, a list of fictional demo learners and their progress, a read-only content preview per lesson, optionally in all three languages side by side, and a block gallery with a working example of every lesson block type. Uses clearly labelled sample data. |
 | **Admin area** | Switch each pathway between *available* and *coming soon*, change the roles of fictional users, and review an activity log. Pathways switched on without content show learners an *in preparation* page. |
 | **Three languages** | English, German and French. |
-| **Practice (guided walkthrough)** | A fictional *Practice Filing Portal*: learners prepare a European patent application for an invented company from a case file. Each step is checked, wrong entries get a short, specific hint, and every procedural fact links to its official source. No fee amounts are shown. Completion and mistake counts are stored only in the browser and can be reset. |
+| **Practice (guided walkthrough)** | A fictional *Practice Filing Portal*: learners prepare a European patent application for an invented company from a case file. A floating **coach** gives one instruction at a time, checks the step and gives a short, specific hint when something is not right. Learners can *Repeat instruction*, use *Show me where* (the field is highlighted and focused) or *Ask an expert*. The coach remembers steps that needed another try in earlier practice. Every procedural fact links to its official source; no fee amounts are shown. Completion and mistake counts are stored only in the browser and can be reset. |
+| **Practice (role-play)** | Learners act as a trainee in a patent support team. A fictional inventor in a hurry asks what happens next and what she has to pay. Learners pick replies (branching dialogue with feedback and sources), complete steps in the practice portal along the way, and get a short summary per criterion with the time taken. Wrong replies can be tried again; only the first try counts. |
 | **Lesson blocks** | Lessons are lists of blocks, like in modern authoring tools: text, callout, timeline, process (step by step), accordion, tabs, flashcards, sorting activity (drag and drop or buttons), labelled graphic, knowledge check and branching scenario. Each block type is built once, works with keyboard and screen reader, and has all its texts in EN/DE/FR. |
 | **Accessibility** | Designed and tested for keyboard navigation, a skip link, visible focus, readable contrast and a table view for every chart, and on mobile. Not formally audited. |
 
@@ -79,6 +80,8 @@ AI speeds up drafting, but every fact is checked against official sources before
 
 ### Practice data format
 
+`PRACTICE.coach` holds the coach's persona and rules: `name`, `intro`, `role`, `tone`, `rules` (list), `handover` (the *Ask an expert* text) and `examples` (sample exchanges in the coach's style). Learners can read role, tone and rules under *How this coach works*.
+
 Practice tasks are plain data in `js/content/practice-epo.js` (a `.js` file, not JSON, so the site still works when opened from disk). To add a task, add an object to `PRACTICE.tasks`; no code changes are needed. Every text is an `{en, de, fr}` object.
 
 ```js
@@ -108,6 +111,28 @@ Practice tasks are plain data in `js/content/practice-epo.js` (a `.js` file, not
 }
 ```
 
+**Scorecard criteria** are listed once in `PRACTICE.rubric` (`{id, t}`); steps and role-play scenes refer to them by id.
+
+**Role-plays** live in `PRACTICE.roleplays`:
+
+```js
+{
+  id: "rp-next-steps", path: "epo", title, summary,
+  you: {en,de,fr},                         // the learner's role
+  character: {name, initials, role: {en,de,fr}},   // fictional, labelled as such
+  task: "epo-file",                        // the walkthrough whose portal steps the scenes use
+  start: "hello",
+  scenes: {
+    hello:     {kind: "talk", text, rubric: ["comm"], next: "checkDocs",
+                choices: [ {t, ok: true, fb, src: "howto"}, {t, ok: false, fb} ]},
+    checkDocs: {kind: "portal", step: "docs", text, next: "whatNext"},
+    bye:       {kind: "end", text}
+  }
+}
+```
+
+A right choice leads to `next`; a wrong one shows its feedback and lets the learner try again. Only the first try of each scene is scored, against the scene's `rubric` (portal scenes use the step's `rubric`). In the dialogue the characters address each other formally (German *Sie*, French *vous*), as they would at work.
+
 Check types:
 
 | `check.is` | Correct when | Extra fields |
@@ -120,7 +145,9 @@ Check types:
 
 The coach shows one hint at a time: for `set`, a wrongly ticked option first, then a missing one. Results are kept per visit; only completion and mistake counts are saved in the browser.
 
-**Coach adapter.** `js/coach.js` defines the interface `instruction(step, lang)` and `evaluate(step, value, lang)` → `{ok, code, msg}`. `ScriptedCoach` implements it with the rules above. `LlmCoachStub` marks where an AI coach could be connected later: it must call a backend you control, which holds the API key. Never put API keys or secrets in front-end code.
+**Coach adapter.** `js/coach.js` defines the interface `instruction(step, lang)`, `message(step, code, lang)` and `evaluate(step, value, lang)` → `{ok, code, msg}`. `ScriptedCoach` implements it with the rules above. `LlmCoachStub` marks where an AI coach could be connected later: it must call a backend you control, which holds the API key. Never put API keys or secrets in front-end code.
+
+**Guardrails.** `COACH_GUARD` checks every reply of a future AI coach in code, outside the model: the reply must have the right shape, stay short, contain no money amounts and link only to sources in `SRC`. A reply that fails is not shown; the scripted coach answers instead. Nothing the learner types is sent anywhere.
 
 ## Run it locally
 
@@ -135,6 +162,7 @@ git clone https://github.com/gizemski/patent-learning-lab.git
 - [ ] Add further patent system pathways, starting with the international (PCT) route
 - [ ] Interactive deadline calculator
 - [ ] AI tutor based on retrieval over approved sources
+- [ ] AI coach behind a secure backend, using the coach persona and guardrails already defined
 - [ ] Learning-progress tracking via open e-learning standards (xAPI)
 - [ ] Short video or animated explainers per lesson
 

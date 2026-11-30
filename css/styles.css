@@ -496,3 +496,84 @@ footer .card{padding:var(--s4) var(--s5);background:transparent}
 .pr-rcpt h3{margin-bottom:var(--s2)}
 @media (max-width:900px){ .pr-grid{grid-template-columns:1fr} }
 @media (max-width:640px){ .portal-bar,.portal-body{padding-left:var(--s4);padding-right:var(--s4)} }
+
+/* ---------- practice: floating coach panel ---------- */
+.pr-walk.has-coach{padding-bottom:420px}   /* narrow screens: room to scroll the form clear of the floating coach */
+/* wider screens: keep a column free on the right, so the floating coach never covers the form */
+@media (min-width:900px){
+  .pr-walk.has-coach{padding-right:376px;padding-bottom:0}
+  .coach{max-height:calc(100vh - 140px)}
+}
+@media (min-width:900px) and (max-width:1299px){ .has-coach .pr-grid{grid-template-columns:1fr} }
+.coach{position:fixed;right:var(--s4);bottom:var(--s4);z-index:15;width:min(360px,calc(100vw - 2 * var(--s4)));max-height:calc(100vh - 2 * var(--s4));overflow:auto;
+  background:var(--surface);border:1px solid var(--border-control);border-radius:var(--radius);box-shadow:0 6px 24px rgba(31,41,51,.16)}
+.coach-bar{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3) var(--s2) var(--s4);background:var(--primary-bg);border-bottom:1px solid var(--border);position:sticky;top:0}
+.coach-bar h2{display:flex;align-items:center;gap:var(--s2);font-size:var(--fs-base);margin:0;color:var(--primary)}
+.coach-of{color:var(--text-2);margin-left:auto}
+.coach.min .coach-bar{border-bottom:0}
+.coach-body{padding:var(--s3) var(--s4) var(--s4)}
+.coach-intro{margin:0 0 var(--s3)}
+.coach-step{border-left:3px solid var(--primary);padding:var(--s1) 0 var(--s1) var(--s3);margin-bottom:var(--s3)}
+.coach-step b{font-weight:var(--fw-semi)}
+.coach-step p{margin:var(--s1) 0 0}
+.coach-memo{display:flex;gap:var(--s2);align-items:flex-start;background:var(--warning-bg);color:var(--text);border-radius:var(--radius-sm);padding:var(--s2) var(--s3);margin:0 0 var(--s3)}
+.coach-memo .ic{color:var(--warning);margin-top:3px}
+.coach-fb{display:flex;gap:var(--s2);align-items:flex-start;border-radius:var(--radius-sm);padding:var(--s2) var(--s3);margin-bottom:var(--s3);font-size:var(--fs-sm);background:var(--surface-2);border:1px solid var(--border)}
+.coach-fb p{margin:0}
+.coach-fb .ic{margin-top:3px}
+.coach-fb.ok,.coach-fb.done{background:var(--success-bg)} .coach-fb.ok .ic,.coach-fb.done .ic{color:var(--success)}
+.coach-fb.bad{background:var(--danger-bg)} .coach-fb.bad .ic{color:var(--danger)}
+.coach-btns{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.coach-btns .btn{font-size:var(--fs-sm);padding:var(--s2)}
+.coach-btns #coach-check{grid-column:1 / -1}
+.coach-nav{display:flex;justify-content:space-between;margin-top:var(--s2)}
+.coach-nav .linkbtn:disabled{color:var(--text-2);text-decoration:none;cursor:default;opacity:.6}
+.coach-how{margin-top:var(--s3);border-top:1px solid var(--border);padding-top:var(--s2)}
+.coach-how summary{cursor:pointer;font-size:var(--fs-sm);font-weight:var(--fw-semi);color:var(--primary);min-height:32px;display:flex;align-items:center}
+.coach-how ul{padding-left:var(--s5);margin:var(--s2) 0 0}
+.coach-how p{margin:var(--s2) 0 0}
+/* "Show me where": thick outline plus a "Here" tag, so it is not shown by colour alone */
+.pf-field.spot{outline:3px solid var(--primary);outline-offset:6px;border-radius:var(--radius-sm)}
+.pf-here{display:inline-flex;align-items:center;gap:2px;background:var(--primary);color:#fff;font-size:var(--fs-xs);font-weight:var(--fw-semi);padding:2px var(--s2);border-radius:var(--radius-sm);margin-bottom:var(--s2)}
+/* "Back to the coach": hidden until it gets keyboard focus */
+.pf-back{position:absolute;left:-999px;margin-top:var(--s2);font-size:var(--fs-sm)}
+.pf-back:focus{position:static;display:inline-flex;border:1px solid var(--primary);background:var(--surface);color:var(--primary);border-radius:var(--radius-sm);padding:var(--s1) var(--s3);font-weight:var(--fw-semi)}
+.pr-goto{text-align:left;white-space:normal;padding:2px 0;color:var(--text);text-decoration:none;font-size:var(--fs-sm)}
+.pr-goto:hover{color:var(--primary);text-decoration:underline}
+.pr-goto[aria-current="step"]{color:var(--primary);text-decoration:underline}
+/* phones: the coach becomes a bottom sheet */
+@media (max-width:640px){
+  .coach{left:0;right:0;bottom:0;width:100%;max-height:55vh;border-radius:var(--radius) var(--radius) 0 0;border-left:0;border-right:0;border-bottom:0}
+  .pr-walk.has-coach{padding-bottom:60vh}
+  .coach-intro{display:none}
+}
+
+/* ---------- practice: role-play ---------- */
+.rp{max-width:820px}
+.rp-head{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.rp-head h2{margin:0}
+.rp-head p{margin:0}
+.rp-head .sample{margin-left:auto}
+.rp-you{margin:var(--s3) 0 var(--s4);padding:var(--s2) var(--s3);background:var(--surface-2);border-radius:var(--radius-sm)}
+.rp-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--primary-bg);color:var(--primary);font-weight:var(--fw-semi);font-size:var(--fs-sm)}
+.rp-av.lg{width:48px;height:48px;font-size:var(--fs-base)}
+.rp-log{list-style:none;margin:0 0 var(--s4);padding:0;display:flex;flex-direction:column;gap:var(--s3)}
+.rp-msg{display:flex;gap:var(--s2);align-items:flex-start;max-width:88%}
+.rp-msg.me{align-self:flex-end}
+.rp-bubble{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s2) var(--s3);background:var(--surface)}
+.rp-msg.me .rp-bubble{background:var(--primary-bg);border-color:#C9D6DE}
+.rp-bubble p{margin:2px 0 0}
+.rp-name{font-size:var(--fs-xs);font-weight:var(--fw-semi);color:var(--text-2)}
+.rp-fb,.rp-note{display:flex;gap:var(--s2);align-items:flex-start;font-size:var(--fs-sm);border-radius:var(--radius-sm);padding:var(--s2) var(--s3);max-width:88%;align-self:flex-end}
+.rp-fb p,.rp-note p{margin:0}
+.rp-fb .ic,.rp-note .ic{margin-top:3px}
+.rp-fb.ok,.rp-note{background:var(--success-bg)} .rp-fb.ok .ic,.rp-note .ic{color:var(--success)}
+.rp-fb.bad{background:var(--danger-bg)} .rp-fb.bad .ic{color:var(--danger)}
+.rp-choices{border-top:1px solid var(--border);padding-top:var(--s3)}
+.rp-choices legend{font-weight:var(--fw-semi);padding:var(--s3) 0 0}
+.rp-task>p{margin:0 0 var(--s3)}
+.rp-sum{border-top:1px solid var(--border);padding-top:var(--s4)}
+.rp-sum-list{list-style:none;padding:0;margin:var(--s3) 0}
+.rp-sum-list li{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0;border-bottom:1px solid var(--border)}
+.rp-sum-list b{font-weight:var(--fw-semi);white-space:nowrap}
+@media (max-width:640px){ .rp-msg,.rp-fb,.rp-note{max-width:100%} }

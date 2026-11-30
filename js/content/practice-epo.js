@@ -17,6 +17,48 @@ const PRACTICE = {
     tag:{en:"Fictional training form. Nothing is sent anywhere.",de:"Fiktives Übungsformular. Es wird nichts gesendet.",fr:"Formulaire d'entraînement fictif. Rien n'est envoyé."}
   },
 
+  /* The coach's persona and rules (its "constitution").
+     The scripted coach follows them through the hints written in each step.
+     A future AI coach (see LlmCoachStub in js/coach.js) would receive them as its instructions,
+     and js/coach.js enforces the checkable ones in code (COACH_GUARD). Learners can read them
+     in the coach panel under "How this coach works". */
+  coach:{
+    name:{en:"Coach",de:"Coach",fr:"Coach"},
+    intro:{en:"I guide you one step at a time. I check each step and tell you what to fix.",
+           de:"Ich führe dich Schritt für Schritt. Ich prüfe jeden Schritt und sage dir, was du ändern musst.",
+           fr:"Je vous guide pas à pas. Je vérifie chaque étape et vous dis ce qu'il faut corriger."},
+    role:{en:"A patient trainer for people who are new to patent procedure.",
+          de:"Eine geduldige Begleitung für alle, die neu im Patentverfahren sind.",
+          fr:"Un accompagnement patient pour les personnes qui découvrent la procédure de brevet."},
+    tone:{en:"Plain language, short sentences, friendly and specific.",
+          de:"Einfache Sprache, kurze Sätze, freundlich und konkret.",
+          fr:"Langage simple, phrases courtes, ton aimable et précis."},
+    rules:[
+      {en:"Give one instruction at a time, and one hint at a time.",de:"Immer nur eine Anweisung und einen Hinweis auf einmal.",fr:"Une seule consigne et une seule indication à la fois."},
+      {en:"Never just say \"wrong\": say what is not right and where to look.",de:"Nie nur \"falsch\" sagen: sagen, was nicht stimmt und wo du nachsehen kannst.",fr:"Ne jamais dire seulement « faux » : dire ce qui ne va pas et où regarder."},
+      {en:"State only facts that an official source supports, and name the source.",de:"Nur Fakten nennen, die eine amtliche Quelle belegt, und die Quelle angeben.",fr:"N'énoncer que des faits appuyés par une source officielle, et citer la source."},
+      {en:"Never give fee amounts. Point to the current official fee schedule.",de:"Nie Gebührenbeträge nennen. Auf das aktuelle amtliche Gebührenverzeichnis verweisen.",fr:"Ne jamais donner de montants de taxes. Renvoyer au barème officiel en vigueur."},
+      {en:"Give no legal advice. Hand anything beyond the practice task over to a human expert.",de:"Keine Rechtsberatung. Alles, was über die Übung hinausgeht, an eine menschliche Fachperson weitergeben.",fr:"Aucun conseil juridique. Transmettre à un expert humain tout ce qui dépasse l'exercice."},
+      {en:"Remember: the company, the people and the portal are fictional.",de:"Denk daran: Unternehmen, Personen und Portal sind fiktiv.",fr:"Rappel : l'entreprise, les personnes et le portail sont fictifs."}],
+    /* Shown when the learner selects "Ask an expert". Nothing is sent anywhere. */
+    handover:{en:"That is a good question for a person. In a real course, it would go to a human expert. In this prototype, nothing is sent.",
+              de:"Das ist eine gute Frage für einen Menschen. In einem echten Kurs ginge sie an eine menschliche Fachperson. In diesem Prototyp wird nichts gesendet.",
+              fr:"C'est une bonne question pour une personne. Dans un vrai cours, elle serait transmise à un expert humain. Dans ce prototype, rien n'est envoyé."},
+    /* Example exchanges in the coach's style (few-shot examples for a future AI coach). */
+    examples:[
+      {learner:{en:"Ticks \"Examination fee\" in the fees step.",de:"Kreuzt im Gebührenschritt \"Prüfungsgebühr\" an.",fr:"Coche « Taxe d'examen » à l'étape des taxes."},
+       coach:{en:"Not here. The examination fee belongs to the request for examination (Rule 70 EPC).",de:"Nicht hier. Die Prüfungsgebühr gehört zum Prüfungsantrag (Regel 70 EPÜ).",fr:"Pas ici. La taxe d'examen relève de la requête en examen (règle 70 CBE)."}}]
+  },
+
+  /* Scorecard criteria. Steps, role-play scenes and (from increment 4) test mode refer to these ids. */
+  rubric:[
+    {id:"procedure",t:{en:"Correct procedural step",de:"Richtiger Verfahrensschritt",fr:"Bonne étape de procédure"}},
+    {id:"deadline",t:{en:"Deadline identified",de:"Frist erkannt",fr:"Délai identifié"}},
+    {id:"fees",t:{en:"Fees explained",de:"Gebühren erklärt",fr:"Taxes expliquées"}},
+    {id:"comm",t:{en:"Clear communication",de:"Klare Kommunikation",fr:"Communication claire"}},
+    {id:"complete",t:{en:"Checked completeness",de:"Vollständigkeit geprüft",fr:"Exhaustivité vérifiée"}}
+  ],
+
   tasks:[{
     id:"epo-file",
     path:"epo",
@@ -167,5 +209,102 @@ const PRACTICE = {
        check:{is:"checked"},
        hints:{empty:{en:"Tick the box once you have checked everything.",de:"Setze das Häkchen, wenn du alles geprüft hast.",fr:"Cochez la case une fois que vous avez tout vérifié."}}}
     ]
+    }],
+
+  /* Role-play scenarios: branching dialogue with a fictional character.
+     In the dialogue, the characters address each other formally (German "Sie", French "vous"),
+     as they would at work; the site itself keeps "du" for the learner. */
+  roleplays:[{
+    id:"rp-next-steps",
+    path:"epo",
+    title:{en:"Role-play: an inventor in a hurry",de:"Rollenspiel: Eine Erfinderin in Eile",fr:"Jeu de rôle : une inventrice pressée"},
+    summary:{en:"Answer a fictional inventor's questions about the next steps and the fees, and check her file in the practice portal.",
+             de:"Beantworte die Fragen einer fiktiven Erfinderin zu den nächsten Schritten und den Gebühren und prüfe ihre Akte im Übungsportal.",
+             fr:"Répondez aux questions d'une inventrice fictive sur les prochaines étapes et les taxes, et vérifiez son dossier dans le portail d'entraînement."},
+    you:{en:"You are a trainee in a patent support team (fictional).",de:"Du bist Trainee in einem Team für Patentunterstützung (fiktiv).",fr:"Vous êtes stagiaire dans une équipe d'assistance en brevets (fictive)."},
+    character:{name:"Mira Sample",initials:"MS",
+      role:{en:"Inventor at Example Robotics Ltd. (fictional)",de:"Erfinderin bei Example Robotics Ltd. (fiktiv)",fr:"Inventrice chez Example Robotics Ltd. (fictive)"}},
+    /* the walkthrough task whose portal fields the portal scenes use */
+    task:"epo-file",
+    start:"hello",
+    /* Scene kinds:
+       talk   = the character says `text`; the learner picks one of `choices`.
+                choice: t (reply), ok (true = right), fb (feedback), src (SRC keys, optional).
+                A wrong choice keeps the scene so the learner can try again; only the first try is scored.
+       portal = the learner completes one step of the practice portal (`step`) before going on.
+       end    = the character's last words; the summary follows.
+       rubric: the scorecard criteria this scene counts for (first try). next: the scene that follows. */
+    scenes:{
+      hello:{kind:"talk",rubric:["comm"],next:"checkDocs",
+        text:{en:"Hi! We have just finished the documents for our window-cleaning robot. What happens next, and what do we have to pay? I need to tell our investors on Friday!",
+              de:"Hallo! Wir haben gerade die Unterlagen für unseren Fensterreinigungsroboter fertiggestellt. Wie geht es weiter, und was müssen wir bezahlen? Ich muss es am Freitag unseren Investoren sagen!",
+              fr:"Bonjour ! Nous venons de terminer les documents pour notre robot laveur de vitres. Que se passe-t-il ensuite, et que devons-nous payer ? Je dois en informer nos investisseurs vendredi !"},
+        choices:[
+          {ok:true,t:{en:"Hello Ms Sample, thank you for your message. I will check your file first, then explain the next steps and the fees.",
+                      de:"Guten Tag Frau Sample, danke für Ihre Nachricht. Ich prüfe zuerst Ihre Akte und erkläre Ihnen dann die nächsten Schritte und die Gebühren.",
+                      fr:"Bonjour Madame Sample, merci pour votre message. Je vérifie d'abord votre dossier, puis je vous explique les prochaines étapes et les taxes."},
+           fb:{en:"Good: friendly, and you tell her what you will do.",de:"Gut: freundlich, und du sagst ihr, was du tun wirst.",fr:"Bien : aimable, et vous lui dites ce que vous allez faire."}},
+          {ok:false,t:{en:"The fees are in the fee schedule. Please read it.",de:"Die Gebühren stehen im Gebührenverzeichnis. Bitte lesen Sie dort nach.",fr:"Les taxes figurent dans le barème. Veuillez le consulter."},
+           fb:{en:"Too short. She asked two questions; answer both, and be friendly.",de:"Zu knapp. Sie hat zwei Fragen gestellt: Beantworte beide, und sei freundlich.",fr:"Trop bref. Elle a posé deux questions : répondez aux deux, avec amabilité."}},
+          {ok:false,t:{en:"Don't worry, your patent will be granted soon.",de:"Keine Sorge, Ihr Patent wird bald erteilt.",fr:"Ne vous inquiétez pas, votre brevet sera bientôt délivré."},
+           fb:{en:"Never promise an outcome. Nobody can know yet whether a patent will be granted.",de:"Versprich nie ein Ergebnis. Noch kann niemand wissen, ob ein Patent erteilt wird.",fr:"Ne promettez jamais un résultat. Personne ne peut encore savoir si un brevet sera délivré."}}]},
+
+      checkDocs:{kind:"portal",step:"docs",next:"whatNext",
+        text:{en:"Before you answer, check the documents in her file in the practice portal.",de:"Bevor du antwortest, prüfe die Unterlagen ihrer Akte im Übungsportal.",fr:"Avant de répondre, vérifiez les documents de son dossier dans le portail d'entraînement."}},
+
+      whatNext:{kind:"talk",rubric:["procedure"],next:"checkFees",
+        text:{en:"Thanks for checking. So what happens after we file?",de:"Danke fürs Prüfen. Was passiert also, nachdem wir eingereicht haben?",fr:"Merci d'avoir vérifié. Que se passe-t-il une fois la demande déposée ?"},
+        choices:[
+          {ok:true,src:["a90","howto"],t:{en:"First, the EPO checks the formal requirements. It then draws up the search report with a written opinion. According to the EPO, you receive it within six months of filing.",
+                      de:"Zuerst prüft das EPA die Formerfordernisse. Dann erstellt es den Recherchenbericht mit einer schriftlichen Stellungnahme. Laut EPA erhalten Sie ihn innerhalb von sechs Monaten nach der Einreichung.",
+                      fr:"D'abord, l'OEB examine les exigences de forme. Il établit ensuite le rapport de recherche avec une opinion écrite. Selon l'OEB, vous le recevez dans les six mois suivant le dépôt."},
+           fb:{en:"Right, and in the right order.",de:"Richtig, und in der richtigen Reihenfolge.",fr:"Exact, et dans le bon ordre."}},
+          {ok:false,src:"a94",t:{en:"The examiners decide on the grant straight away.",de:"Die Prüfer entscheiden sofort über die Erteilung.",fr:"Les examinateurs décident tout de suite de la délivrance."},
+           fb:{en:"Not yet. Examination comes later, after a request for examination.",de:"Noch nicht. Die Prüfung kommt später, nach einem Prüfungsantrag.",fr:"Pas encore. L'examen vient plus tard, après une requête en examen."}},
+          {ok:false,src:"a93",t:{en:"Your application is published straight away.",de:"Ihre Anmeldung wird sofort veröffentlicht.",fr:"Votre demande est publiée immédiatement."},
+           fb:{en:"No. The application is published 18 months after the filing date or, if priority is claimed, after the earliest priority date.",de:"Nein. Die Anmeldung wird 18 Monate nach dem Anmeldetag oder, wenn Priorität beansprucht wird, nach dem frühesten Prioritätstag veröffentlicht.",fr:"Non. La demande est publiée 18 mois après la date de dépôt ou, si une priorité est revendiquée, après la date de priorité la plus ancienne."}}]},
+
+      checkFees:{kind:"portal",step:"fees",next:"pay",
+        text:{en:"She asked about fees. Tick the fees for the application in the practice portal first.",de:"Sie hat nach Gebühren gefragt. Kreuze zuerst die Gebühren für die Anmeldung im Übungsportal an.",fr:"Elle a demandé quelles taxes payer. Cochez d'abord les taxes de la demande dans le portail d'entraînement."}},
+
+      pay:{kind:"talk",rubric:["fees","comm"],next:"decide",
+        text:{en:"And what do we have to pay?",de:"Und was müssen wir bezahlen?",fr:"Et que devons-nous payer ?"},
+        choices:[
+          {ok:true,src:["a78","r70","r39"],t:{en:"For the application: the filing fee and the search fee. Later, the examination fee goes with the request for examination, and the designation fee has its own time limit. I can't give you amounts: please check the current official fee schedule.",
+                      de:"Für die Anmeldung: die Anmeldegebühr und die Recherchengebühr. Später gehört die Prüfungsgebühr zum Prüfungsantrag, und für die Benennungsgebühr gilt eine eigene Frist. Beträge kann ich Ihnen nicht nennen: Bitte sehen Sie im aktuellen amtlichen Gebührenverzeichnis nach.",
+                      fr:"Pour la demande : la taxe de dépôt et la taxe de recherche. Plus tard, la taxe d'examen accompagne la requête en examen, et la taxe de désignation a son propre délai. Je ne peux pas vous donner de montants : consultez le barème officiel des taxes en vigueur."},
+           fb:{en:"Clear and complete, and you did not guess any amounts.",de:"Klar und vollständig, und du hast keine Beträge geraten.",fr:"Clair et complet, et vous n'avez deviné aucun montant."}},
+          {ok:false,src:"a78",t:{en:"Only the filing fee, that's all.",de:"Nur die Anmeldegebühr, das ist alles.",fr:"Uniquement la taxe de dépôt, c'est tout."},
+           fb:{en:"Not complete. Art. 78(2) EPC names the filing fee and the search fee.",de:"Nicht vollständig. Art. 78 (2) EPÜ nennt die Anmeldegebühr und die Recherchengebühr.",fr:"Incomplet. L'article 78(2) CBE prévoit la taxe de dépôt et la taxe de recherche."}},
+          {ok:false,t:{en:"It's about 5,000 in total.",de:"Insgesamt ungefähr 5.000.",fr:"Environ 5 000 au total."},
+           fb:{en:"Never guess amounts. Point her to the current official fee schedule.",de:"Rate nie Beträge. Verweise sie auf das aktuelle amtliche Gebührenverzeichnis.",fr:"Ne devinez jamais de montants. Renvoyez-la au barème officiel en vigueur."}}]},
+
+      decide:{kind:"talk",rubric:["deadline"],next:"promise",
+        text:{en:"When do we have to decide whether to continue after the search?",de:"Bis wann müssen wir entscheiden, ob wir nach der Recherche weitermachen?",fr:"Quand devons-nous décider de poursuivre après la recherche ?"},
+        choices:[
+          {ok:true,src:"r70",t:{en:"Within six months of the date on which the European Patent Bulletin mentions the publication of the search report. By then, you file the request for examination and pay the examination fee.",
+                      de:"Innerhalb von sechs Monaten nach dem Tag, an dem im Europäischen Patentblatt auf die Veröffentlichung des Recherchenberichts hingewiesen wird. Bis dahin stellen Sie den Prüfungsantrag und zahlen die Prüfungsgebühr.",
+                      fr:"Dans les six mois à compter de la date à laquelle le Bulletin européen des brevets mentionne la publication du rapport de recherche. D'ici là, vous présentez la requête en examen et payez la taxe d'examen."},
+           fb:{en:"Right: the deadline and what to do by then.",de:"Richtig: die Frist und was bis dahin zu tun ist.",fr:"Exact : le délai et ce qu'il faut faire d'ici là."}},
+          {ok:false,src:"r70",t:{en:"Within six months of filing.",de:"Innerhalb von sechs Monaten nach der Einreichung.",fr:"Dans les six mois suivant le dépôt."},
+           fb:{en:"Close, but the six months run from the mention of the search report's publication in the European Patent Bulletin.",de:"Fast. Die sechs Monate laufen ab dem Hinweis auf die Veröffentlichung des Recherchenberichts im Europäischen Patentblatt.",fr:"Presque. Les six mois courent à compter de la mention de la publication du rapport de recherche au Bulletin européen des brevets."}},
+          {ok:false,src:"r70",t:{en:"Whenever you like. There is no time limit.",de:"Wann Sie möchten. Es gibt keine Frist.",fr:"Quand vous voulez. Il n'y a pas de délai."},
+           fb:{en:"No. Rule 70 EPC sets a time limit for the request for examination.",de:"Nein. Regel 70 EPÜ setzt eine Frist für den Prüfungsantrag.",fr:"Non. La règle 70 CBE fixe un délai pour la requête en examen."}}]},
+
+      promise:{kind:"talk",rubric:["comm","procedure"],next:"bye",
+        text:{en:"Great. Can you promise we will have the patent by Christmas? Our investors would love that.",de:"Super. Können Sie versprechen, dass wir das Patent bis Weihnachten haben? Unsere Investoren würden sich freuen.",fr:"Parfait. Pouvez-vous promettre que nous aurons le brevet d'ici Noël ? Nos investisseurs en seraient ravis."},
+        choices:[
+          {ok:true,src:"howto",t:{en:"I can't promise an outcome or a date. According to the EPO, the grant procedure takes about two to five years. For advice on your situation, please talk to a patent professional.",
+                      de:"Ein Ergebnis oder einen Termin kann ich nicht versprechen. Laut EPA dauert das Erteilungsverfahren etwa zwei bis fünf Jahre. Für eine Beratung zu Ihrer Situation wenden Sie sich bitte an eine Fachperson für Patente.",
+                      fr:"Je ne peux promettre ni un résultat ni une date. Selon l'OEB, la procédure de délivrance dure environ deux à cinq ans. Pour un conseil sur votre situation, adressez-vous à un professionnel des brevets."},
+           fb:{en:"Honest and polite, with the source of the figure.",de:"Ehrlich und höflich, mit der Quelle der Angabe.",fr:"Honnête et poli, avec la source du chiffre."}},
+          {ok:false,t:{en:"Yes, definitely.",de:"Ja, ganz sicher.",fr:"Oui, certainement."},
+           fb:{en:"Never promise an outcome or a date.",de:"Versprich nie ein Ergebnis oder einen Termin.",fr:"Ne promettez jamais un résultat ni une date."}},
+          {ok:false,t:{en:"No idea, that's not my job.",de:"Keine Ahnung, das ist nicht meine Aufgabe.",fr:"Aucune idée, ce n'est pas mon travail."},
+           fb:{en:"Unfriendly and unhelpful. Explain what you can say, and refer her on for the rest.",de:"Unfreundlich und nicht hilfreich. Erkläre, was du sagen kannst, und verweise sie für den Rest weiter.",fr:"Peu aimable et peu utile. Expliquez ce que vous pouvez dire, et orientez-la pour le reste."}}]},
+
+      bye:{kind:"end",
+        text:{en:"Thank you, that was really clear! Now I know what to tell our investors.",de:"Danke, das war wirklich klar! Jetzt weiß ich, was ich unseren Investoren sage.",fr:"Merci, c'était vraiment clair ! Je sais maintenant quoi dire à nos investisseurs."}}
+    }
   }]
 };

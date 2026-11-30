@@ -29,15 +29,17 @@ const saveD=()=>{try{localStorage.setItem(DKEY,JSON.stringify(D));}catch(e){}};
 function logEv(type,params={}){ D.log.unshift({ts:Date.now(),who:role(),type,params}); D.log=D.log.slice(0,50); saveD(); }
 
 /* ---------- practice results: the learner's own, this browser only ----------
-   walk: {taskId:{done,ts}} completed walkthroughs; mistakes: {"task/step/code": count} */
+   walk: {taskId:{done,ts}} completed walkthroughs; role: {roleplayId:{done,ts,first,secs}} finished role-plays;
+   mistakes: {"task/step/code": count} */
 const PKEY="patent-learning-lab-practice-v1";
-const freshPS=()=>({walk:{},mistakes:{}});
+const freshPS=()=>({walk:{},role:{},mistakes:{}});
 let PS=freshPS();
 try{const raw=localStorage.getItem(PKEY); if(raw) PS=Object.assign(freshPS(),JSON.parse(raw));}catch(e){}
 const savePS=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PS));}catch(e){}};
 const resetPS=()=>{PS=freshPS(); try{localStorage.removeItem(PKEY);}catch(e){}};
 const noteMistake=(task,step,code)=>{const k=task+"/"+step+"/"+code; PS.mistakes[k]=(PS.mistakes[k]||0)+1; savePS();};
 const markWalkDone=task=>{PS.walk[task]={done:true,ts:Date.now()}; savePS();};
+const markRoleDone=(id,first,secs)=>{PS.role[id]={done:true,ts:Date.now(),first,secs}; savePS();};
 
 /* ---------- pathways: availability (admin can override) and content readiness ---------- */
 const pathAvail=p=>p.id in D.pathAvail?D.pathAvail[p.id]:!!p.avail;

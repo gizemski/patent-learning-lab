@@ -3,6 +3,7 @@
 
    Every coach has the same interface, so the views never need to know which one runs:
      coach.instruction(step, lg)  -> the instruction text for a step
+     coach.message(step, code, lg) -> the hint for a result code
      coach.evaluate(step, value, lg) -> {ok, code, msg}
         code: "ok" | "empty" | "wrong" | "opt:<optionId>"
         msg:  a short, specific hint in language lg ("" when ok)
@@ -49,23 +50,57 @@ function checkStep(step,value,lg){
 const ScriptedCoach={
   id:"scripted",
   instruction:(step,lg)=>pickLg(step.instr,lg),
-  evaluate(step,value,lg){
-    const r=checkStep(step,value,lg), h=step.hints||{};
-    if(r.ok) return {...r,msg:""};
-    const txt=r.code.startsWith("opt:")?(h.opt||{})[r.code.slice(4)]:h[r.code];
-    return {...r,msg:pickLg(txt||h.wrong||h.empty,lg)};
+  /* the hint for a result code, in language lg (so a hint can be shown again after a language switch) */
+  message(step,code,lg){
+    if(code==="ok") return "";
+    const h=step.hints||{}, txt=code.startsWith("opt:")?(h.opt||{})[code.slice(4)]:h[code];
+    return pickLg(txt||h.wrong||h.empty,lg);
+  },
+  evaluate(step,value,lg){ const r=checkStep(step,value,lg); return {...r,msg:this.message(step,r.code,lg)}; }
+};
+
+/* ---------- guardrails for a future AI coach ----------
+   Deterministic checks that run OUTSIDE any model, so a model's reply can never skip them.
+   They put the checkable rules of PRACTICE.coach.rules into code. A reply that fails any
+   check is not shown; the scripted coach answers instead.
+   Learner input: today nothing the learner types leaves the browser. If an AI coach is
+   connected, send only the step id and the check result code by default; if free text must
+   be sent, the backend must screen it for prompt injection and personal data first. */
+const COACH_GUARD={
+  maxLen:400,
+  /* money amounts in any of the three languages: "EUR 120", "120 €", "€120", "1.234,50 EUR" */
+  money:/(\d[\d.,\s]*\s*(€|eur\b|euro))|((€|eur\b)\s*\d)/i,
+  check(reply){
+    const fails=[];
+    if(!reply||typeof reply.ok!=="boolean"||typeof reply.code!=="string"||typeof reply.msg!=="string") fails.push("shape");
+    else{
+      if(reply.msg.length>this.maxLen) fails.push("too long");
+      if(this.money.test(reply.msg)) fails.push("fee amount");
+      /* links only to the official sources listed in SRC */
+      const urls=reply.msg.match(/https?:\/\/\S+/g)||[], ok=typeof SRC==="undefined"?[]:Object.values(SRC).map(s=>s.u);
+      if(urls.some(u=>!ok.includes(u.replace(/[).,;]+$/,"")))) fails.push("unknown link");
+    }
+    return fails;
   }
 };
 
 /* Placeholder for a future LLM-based coach. Not connected; do not add keys here.
-   A real version would send {taskId, stepId, value, lg} to your own backend endpoint
-   (with authentication, rate limits and data-protection review) and return the same
-   {ok, code, msg} shape. Until then it falls back to the scripted coach. */
+   A real version would send {taskId, stepId, code, lg} plus PRACTICE.coach (persona, rules,
+   examples) to your own backend endpoint (with authentication, rate limits and a
+   data-protection review) and return the same {ok, code, msg} shape. The correctness
+   decision (ok/code) should still come from the scripted checks; the model would only word
+   the hint. Every reply goes through COACH_GUARD. Until then it uses the scripted coach. */
 const LlmCoachStub={
   id:"llm-stub",
   connected:false,
   instruction:(step,lg)=>ScriptedCoach.instruction(step,lg),
-  evaluate:(step,value,lg)=>ScriptedCoach.evaluate(step,value,lg)
+  message:(step,code,lg)=>ScriptedCoach.message(step,code,lg),
+  evaluate(step,value,lg){
+    const reply=ScriptedCoach.evaluate(step,value,lg);   // a backend call would go here
+    const fails=COACH_GUARD.check(reply);
+    if(fails.length){ console.warn("Coach reply blocked:",fails.join(", ")); return ScriptedCoach.evaluate(step,value,lg); }
+    return reply;
+  }
 };
 
 /* The coach the views use. Switch to another adapter here. */
