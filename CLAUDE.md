@@ -32,6 +32,7 @@ Guidance for working on **Patent Learning Lab**, a multilingual (English, German
 | `js/views/admin.js` | `admin` area: pathways, users and roles, activity log |
 | `js/views/practice.js` | `practice`: practice hub, guided walkthrough with the coach panel, and role-plays |
 | `js/app.js` | `shell()`, `render()`, `route()` with the access check, event handling |
+| `REQUIREMENTS.md` | Functional and non-functional requirements with IDs and status. Update it when a feature is added, changed or removed |
 
 Helpers: `T()`, `P()` and `R()` return the current language object of `UI`, `PX` and `RX`; `L(obj)` picks the current language from an `{en,de,fr}` object; `esc()` escapes HTML.
 

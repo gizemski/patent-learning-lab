@@ -33,6 +33,8 @@ Learners choose a patent system and work through a short micro-course, practise 
 | **Lesson blocks** | Lessons are lists of blocks, like in modern authoring tools: text, callout, timeline, process (step by step), accordion, tabs, flashcards, sorting activity (drag and drop or buttons), labelled graphic, knowledge check and branching scenario. Each block type is built once, works with keyboard and screen reader, and has all its texts in EN/DE/FR. |
 | **Accessibility** | Designed and tested for keyboard navigation, a skip link, visible focus, readable contrast and a table view for every chart, and on mobile. Not formally audited. |
 
+All requirements, with IDs and status, are listed in [REQUIREMENTS.md](REQUIREMENTS.md).
+
 ## Roles (demo mode)
 
 | Role | Sees |
@@ -66,7 +68,8 @@ js/coach.js            coach adapter: rule-based coach now, stub for a future AI
 js/views/learner.js    home, course, quiz, certificate, tutor, about
 js/views/instructor.js instructor dashboard, block gallery and shared chart/table helpers
 js/views/admin.js      admin area
-js/views/practice.js   practice hub and guided walkthrough
+js/views/practice.js   practice hub, walkthrough with coach, role-play, test mode, results
+REQUIREMENTS.md        functional and non-functional requirements with IDs and status
 js/app.js              header, routing, events
 ```
 
